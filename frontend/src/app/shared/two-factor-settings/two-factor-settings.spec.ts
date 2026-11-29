@@ -53,6 +53,33 @@ describe('TwoFactorSettingsComponent', () => {
     fixture.destroy();
   });
 
+  it('should not write two-factor details to the browser console', async () => {
+    const logSpy = vi.spyOn(console, 'log').mockImplementation(() => undefined);
+    const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const failure = { error: { message: 'El código no es válido' } };
+
+    component.setupTwoFactor();
+    await vi.waitFor(() => expect(component.qrGenerating).toBe(false));
+
+    twoFactorService.enable.mockReturnValue(throwError(() => failure));
+    component.twoFactorCode = '123456';
+    component.enableTwoFactor();
+
+    twoFactorService.setup.mockReturnValue(throwError(() => failure));
+    component.setupTwoFactor();
+
+    // Un dato demasiado largo no cabe en un QR y hace fallar su generación
+    twoFactorService.setup.mockReturnValue(of({ secret: 'S', qrUri: 'x'.repeat(5000) }));
+    component.setupTwoFactor();
+    await vi.waitFor(() => expect(component.twoFactorError).toContain('código QR'));
+
+    expect(logSpy).not.toHaveBeenCalled();
+    expect(errorSpy).not.toHaveBeenCalled();
+
+    logSpy.mockRestore();
+    errorSpy.mockRestore();
+  });
+
   it('should start the first setup without asking for a code', () => {
     component.enabled = false;
     fixture.detectChanges();
