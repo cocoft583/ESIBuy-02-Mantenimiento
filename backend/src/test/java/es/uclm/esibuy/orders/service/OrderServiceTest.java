@@ -592,6 +592,9 @@ class OrderServiceTest {
 
                 when(order.getStatus()).thenReturn(OrderStatus.ENVIADO);
 
+                when(order.getItems()).thenReturn(List.of(new OrderItem(
+                                PRODUCT_ID, "Auriculares", 1, PRICE, PRICE, null, "seller-1")));
+
                 when(orderRepository.findById("pedido-123"))
                                 .thenReturn(Optional.of(order));
 
@@ -603,6 +606,31 @@ class OrderServiceTest {
                                                 OrderStatus.PREPARANDO,
                                                 null));
 
+                verify(orderRepository, never()).save(any(Order.class));
+        }
+
+        @Test
+        void shouldAnswerTheSameForAMissingOrderAndForAnotherSellersOrder() {
+                Order foreignOrder = org.mockito.Mockito.mock(Order.class);
+
+                // Estado final: si se validara antes la transición, el error delataría que el pedido existe
+                org.mockito.Mockito.lenient().when(foreignOrder.getStatus()).thenReturn(OrderStatus.ENTREGADO);
+                when(foreignOrder.getItems()).thenReturn(List.of(new OrderItem(
+                                PRODUCT_ID, "Auriculares", 1, PRICE, PRICE, null, "seller-2")));
+
+                when(orderRepository.findById("pedido-ajeno")).thenReturn(Optional.of(foreignOrder));
+                when(orderRepository.findById("pedido-inexistente")).thenReturn(Optional.empty());
+
+                PedidoNotFoundException foreign = assertThrows(
+                                PedidoNotFoundException.class,
+                                () -> orderService.updateOrderStatus(
+                                                "seller-1", "pedido-ajeno", OrderStatus.PREPARANDO, null));
+                PedidoNotFoundException missing = assertThrows(
+                                PedidoNotFoundException.class,
+                                () -> orderService.updateOrderStatus(
+                                                "seller-1", "pedido-inexistente", OrderStatus.PREPARANDO, null));
+
+                assertEquals(missing.getMessage(), foreign.getMessage());
                 verify(orderRepository, never()).save(any(Order.class));
         }
 
