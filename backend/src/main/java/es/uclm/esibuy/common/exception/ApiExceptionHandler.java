@@ -230,24 +230,6 @@ public class ApiExceptionHandler {
                                 CORRELATION_ID, correlationId(request)));
         }
 
-        @ExceptionHandler(IllegalArgumentException.class)
-        public ResponseEntity<Map<String, String>> handleIllegalArgument(IllegalArgumentException exception,
-                        HttpServletRequest request) {
-                return ResponseEntity.badRequest().body(Map.of(MESSAGE, exception.getMessage(),
-                                CORRELATION_ID, correlationId(request)));
-        }
-
-        @ExceptionHandler(IllegalStateException.class)
-        public ResponseEntity<Map<String, String>> handleIllegalState(IllegalStateException exception,
-                        HttpServletRequest request) {
-                String id = correlationId(request);
-                if (LOGGER.isWarnEnabled()) {
-                        LOGGER.warn("Solicitud rechazada por estado no válido. correlationId={}", id);
-                }
-                return ResponseEntity.badRequest().body(Map.of(MESSAGE, exception.getMessage(),
-                                CORRELATION_ID, id));
-        }
-
         @ExceptionHandler(AddressNotFoundException.class)
         public ResponseEntity<Map<String, String>> handleAddressNotFound(
                         AddressNotFoundException exception, HttpServletRequest request) {
