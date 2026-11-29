@@ -435,9 +435,6 @@ public class OrderService {
             throw new BusinessRuleException("El vendedor y el pedido son obligatorios");
         }
 
-        Order order = orderRepository.findById(orderId)
-                .orElseThrow(() -> new BusinessRuleException("El pedido no existe"));
-
         if (status == null) {
             throw new BusinessRuleException("El estado es obligatorio");
         }
@@ -445,6 +442,14 @@ public class OrderService {
         if (status == OrderStatus.ENTREGADO) {
             throw new BusinessRuleException(
                     "La recepción del pedido debe confirmarla el cliente");
+        }
+
+        Order order = orderRepository.findById(orderId)
+                .orElseThrow(PedidoNotFoundException::new);
+
+        // Un pedido ajeno responde igual que uno inexistente, antes de validar su estado
+        if (!belongsToSeller(order, sellerId)) {
+            throw new PedidoNotFoundException();
         }
 
         validateStatusTransition(order.getStatus(), status);
@@ -455,20 +460,18 @@ public class OrderService {
                     "La justificación es obligatoria para retroceder el estado");
         }
 
+        order.setStatus(status);
+        orderRepository.save(order);
+    }
+
+    private boolean belongsToSeller(Order order, String sellerId) {
         Set<String> sellerProductIds = productRepository.findAllBySellerId(sellerId).stream()
                 .map(Product::getId)
                 .collect(Collectors.toSet());
 
-        boolean belongsToSeller = order.getItems().stream()
+        return order.getItems().stream()
                 .anyMatch(item -> sellerId.equals(item.sellerId())
                         || sellerProductIds.contains(item.productId()));
-
-        if (!belongsToSeller) {
-            throw new BusinessRuleException("El pedido no pertenece al vendedor");
-        }
-
-        order.setStatus(status);
-        orderRepository.save(order);
     }
 
     private boolean isStatusRegression(OrderStatus currentStatus, OrderStatus newStatus) {

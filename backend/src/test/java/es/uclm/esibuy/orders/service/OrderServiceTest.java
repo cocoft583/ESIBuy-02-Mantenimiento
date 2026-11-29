@@ -636,24 +636,6 @@ class OrderServiceTest {
 
         @Test
         void shouldRejectSellerSettingDeliveredStatus() {
-                Order order = new Order(
-                                CUSTOMER_ID,
-                                List.of(),
-                                PRICE,
-                                new OrderShippingAddress(
-                                                "direccion-1",
-                                                "Ana López",
-                                                "Calle Mayor 1",
-                                                null,
-                                                "13001",
-                                                "Ciudad Real",
-                                                "Ciudad Real",
-                                                "600123456"),
-                                new OrderPaymentMethod("pago-1", null, "1234"),
-                                OrderStatus.ENVIADO);
-
-                when(orderRepository.findById("pedido-123")).thenReturn(Optional.of(order));
-
                 assertThrows(
                                 BusinessRuleException.class,
                                 () -> orderService.updateOrderStatus(
