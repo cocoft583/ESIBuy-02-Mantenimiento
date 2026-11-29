@@ -61,4 +61,12 @@ class PepperedPasswordEncoderTest {
         assertThrows(IllegalArgumentException.class, () -> new PepperedPasswordEncoder(""));
         assertThrows(IllegalArgumentException.class, () -> new PepperedPasswordEncoder("   "));
     }
+    
+    @Test
+    void missingPepperErrorNamesTheVariable() {
+        IllegalArgumentException exception = assertThrows(IllegalArgumentException.class,
+                () -> new PepperedPasswordEncoder(""));
+
+        assertTrue(exception.getMessage().contains("PASSWORD_PEPPER"));
+    }
 }
