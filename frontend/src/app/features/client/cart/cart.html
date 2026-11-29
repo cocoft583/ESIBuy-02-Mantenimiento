@@ -36,8 +36,11 @@
         <a routerLink="/client/catalog" class="primary-action">Volver al catálogo</a>
       </section>
       } @else if (cartService.cart(); as cart) {
+      <!-- Con la confirmación abierta, el error sale junto a «Confirmar y pagar» (más abajo) -->
       @if (actionError(); as error) {
+      @if (!(checkoutOpen() && checkoutSummary())) {
       <p class="cart-state is-error" role="alert">{{ error }}</p>
+      }
       }
 
       @if (checkoutLoading()) {
@@ -122,6 +125,9 @@
         </div>
         }
 
+        @if (actionError(); as error) {
+        <p class="cart-state is-error checkout-error" role="alert">{{ error }}</p>
+        }
         <div class="checkout-actions">
           <button class="secondary-action" type="button" [disabled]="processingOrder()" (click)="cancelarCheckout()">
             Volver al carrito
