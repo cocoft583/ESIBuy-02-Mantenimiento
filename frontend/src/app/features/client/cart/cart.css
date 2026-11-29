@@ -1155,3 +1155,8 @@
     transition: none;
   }
 }
+
+/* El error del pago, junto a «Confirmar y pagar» (testeo del sprint 3) */
+.cart-state.is-error.checkout-error {
+  margin: 1.5rem 0 -0.75rem;
+}

@@ -928,6 +928,19 @@ describe('ClientCart', () => {
       expect(historyLink?.textContent).toContain('Mis pedidos');
       expect(element.querySelector('[role="alert"]')).toBeNull();
     });
+
+    // Testeo del sprint 3 (HU16): el error del pago sale junto al botón «Confirmar y pagar», no
+    // arriba de la página, para que el cliente lo vea sin tener que subir.
+    it('should show the payment error right above the confirm button, inside the checkout', async () => {
+      const element = await placeOrder(failWith(403, 'Este producto es exclusivo para clientes Premium'));
+
+      const alerts = element.querySelectorAll('[role="alert"]');
+      expect(alerts).toHaveLength(1);
+      const alert = alerts[0] as HTMLElement;
+      expect(alert.textContent).toContain('Este producto es exclusivo para clientes Premium');
+      expect(alert.closest('.checkout-panel')).not.toBeNull();
+      expect(alert.nextElementSibling?.classList.contains('checkout-actions')).toBe(true);
+    });
   });
 
   describe('aviso de lo que falta para tramitar el pedido', () => {

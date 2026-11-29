@@ -1,8 +1,15 @@
 import { ChangeDetectorRef, Component, EventEmitter, inject, Input, Output } from '@angular/core';
+import { NgTemplateOutlet } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { EmailOtpSettingsComponent } from '../email-otp-settings/email-otp-settings';
 import QRCode from 'qrcode';
 import { TwoFactorService, TwoFactorSetupResponse, } from '../../core/services/two-factor.service';
+
+/**
+ * Apartado de la tarjeta donde se enseña el último mensaje: junto al botón que lo ha provocado,
+ * para no tener que subir a buscarlo al principio de la tarjeta.
+ */
+export type TwoFactorMessageSection = 'setup' | 'qr' | 'enable' | 'status' | 'regenerate' | 'reconfigure' | 'disable';
 
 type TwoFactorHttpError = {
     status?: number;
@@ -16,7 +23,7 @@ type TwoFactorHttpError = {
 @Component({
     selector: 'app-two-factor-settings',
     standalone: true,
-    imports: [FormsModule, EmailOtpSettingsComponent],
+    imports: [FormsModule, NgTemplateOutlet, EmailOtpSettingsComponent],
     templateUrl: './two-factor-settings.html',
     styleUrl: './two-factor-settings.css',
 })
@@ -42,6 +49,7 @@ export class TwoFactorSettingsComponent {
     twoFactorBusy = false;
     twoFactorError = '';
     twoFactorSuccess = '';
+    messageSection: TwoFactorMessageSection = 'setup';
 
     qrImage = '';
     qrGenerating = false;
@@ -76,6 +84,7 @@ export class TwoFactorSettingsComponent {
      * Inicia la configuración de la verificación en dos pasos.
      */
     setupTwoFactor(): void {
+        this.startMessages('setup');
         this.requestTwoFactorSetup();
     }
 
@@ -84,6 +93,7 @@ export class TwoFactorSettingsComponent {
      * antes un código válido de la app actual (HU08).
      */
     reconfigureTwoFactor(): void {
+        this.startMessages('reconfigure');
         const code = this.getVerificationCode(this.reconfigureCode);
 
         if (!this.isValidVerificationCode(code)) {
@@ -156,6 +166,7 @@ export class TwoFactorSettingsComponent {
         } catch (error: unknown) {
             console.error('[2FA] Error generando el QR:', error);
 
+            this.messageSection = 'qr';
             this.twoFactorError =
                 'No se ha podido generar el código QR. Puedes utilizar la clave manual.';
         } finally {
@@ -176,6 +187,7 @@ export class TwoFactorSettingsComponent {
      * Activa la verificación en dos pasos tras validar el código.
      */
     enableTwoFactor(): void {
+        this.startMessages('enable');
         const code = this.getVerificationCode(this.twoFactorCode);
 
         if (!this.isValidVerificationCode(code)) {
@@ -197,11 +209,15 @@ export class TwoFactorSettingsComponent {
                 this.qrGenerating = false;
                 this.twoFactorCode = '';
 
+                // El paso de confirmar desaparece: el mensaje va junto al estado «activada»
+                this.messageSection = 'status';
                 this.twoFactorSuccess =
                     result.message ??
                     'La verificación en dos pasos se ha activado correctamente.';
 
                 this.twoFactorBusy = false;
+                // La app no usa zone.js: sin esto la pantalla no se entera de la respuesta
+                this.cdr.detectChanges();
             },
             error: (error: TwoFactorHttpError) => {
                 console.error('[2FA] Error en la petición:', error);
@@ -212,6 +228,7 @@ export class TwoFactorSettingsComponent {
                 );
 
                 this.twoFactorBusy = false;
+                this.cdr.detectChanges();
             },
         });
     }
@@ -220,6 +237,7 @@ export class TwoFactorSettingsComponent {
      * Regenera los códigos de recuperación.
      */
     regenerateBackupCodes(): void {
+        this.startMessages('regenerate');
         const code = this.getVerificationCode(this.recoveryCode);
 
         if (!this.isValidVerificationCode(code)) {
@@ -241,6 +259,7 @@ export class TwoFactorSettingsComponent {
                     'Se han generado nuevos códigos de recuperación.';
 
                 this.twoFactorBusy = false;
+                this.cdr.detectChanges();
             },
             error: (error: TwoFactorHttpError) => {
                 this.twoFactorError = this.twoFactorService.getErrorMessage(
@@ -249,6 +268,7 @@ export class TwoFactorSettingsComponent {
                 );
 
                 this.twoFactorBusy = false;
+                this.cdr.detectChanges();
             },
         });
     }
@@ -257,6 +277,7 @@ export class TwoFactorSettingsComponent {
      * Desactiva la verificación en dos pasos.
      */
     disableTwoFactor(): void {
+        this.startMessages('disable');
         const code = this.getVerificationCode(this.twoFactorCode);
 
         if (!this.isValidVerificationCode(code)) {
@@ -279,11 +300,14 @@ export class TwoFactorSettingsComponent {
                 this.twoFactorCode = '';
                 this.recoveryCode = '';
 
+                // El apartado de desactivar desaparece: el mensaje va junto a «Configurar verificación»
+                this.messageSection = 'setup';
                 this.twoFactorSuccess =
                     result.message ??
                     'La verificación en dos pasos se ha desactivado.';
 
                 this.twoFactorBusy = false;
+                this.cdr.detectChanges();
             },
             error: (error: TwoFactorHttpError) => {
                 this.twoFactorError = this.twoFactorService.getErrorMessage(
@@ -292,6 +316,7 @@ export class TwoFactorSettingsComponent {
                 );
 
                 this.twoFactorBusy = false;
+                this.cdr.detectChanges();
             },
         });
     }
@@ -304,6 +329,8 @@ export class TwoFactorSettingsComponent {
             return;
         }
 
+        this.startMessages('qr');
+
         try {
             await navigator.clipboard.writeText(
                 this.twoFactorSetup.secret,
@@ -314,6 +341,9 @@ export class TwoFactorSettingsComponent {
         } catch {
             this.twoFactorError =
                 'No se ha podido copiar la clave. Puedes copiarla manualmente.';
+        } finally {
+            // Tras el await la pantalla no se refresca sola (la app no usa zone.js)
+            this.cdr.detectChanges();
         }
     }
 
@@ -347,6 +377,14 @@ export class TwoFactorSettingsComponent {
         link.click();
 
         URL.revokeObjectURL(url);
+    }
+
+    /**
+     * Empieza una acción: los mensajes anteriores se borran y los nuevos salen en su apartado.
+     */
+    private startMessages(section: TwoFactorMessageSection): void {
+        this.messageSection = section;
+        this.clearMessages();
     }
 
     /**

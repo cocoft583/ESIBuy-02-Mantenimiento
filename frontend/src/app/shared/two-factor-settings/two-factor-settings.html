@@ -33,17 +33,20 @@
             </span>
         </div>
 
-        @if (twoFactorError) {
-        <p class="form-error" role="alert">
-            {{ twoFactorError }}
-        </p>
-        }
+        <!-- Mensaje de la última acción: se pinta en el apartado del botón que lo ha provocado -->
+        <ng-template #messages>
+            @if (twoFactorError) {
+            <p class="form-error" role="alert">
+                {{ twoFactorError }}
+            </p>
+            }
 
-        @if (twoFactorSuccess) {
-        <output class="success-message">
-            {{ twoFactorSuccess }}
-        </output>
-        }
+            @if (twoFactorSuccess) {
+            <output class="success-message">
+                {{ twoFactorSuccess }}
+            </output>
+            }
+        </ng-template>
 
         @if (!twoFactorEnabled && !twoFactorSetup) {
         <div class="security-copy">
@@ -53,11 +56,14 @@
             </p>
         </div>
 
-        <div class="form-actions">
+        <div class="form-actions" id="setup-section">
             <button type="button" class="primary-button" (click)="setupTwoFactor()" [disabled]="twoFactorBusy">
                 {{ twoFactorBusy ? 'Preparando...' : 'Configurar verificación' }}
             </button>
         </div>
+        @if (messageSection === 'setup') {
+        <ng-container [ngTemplateOutlet]="messages" />
+        }
         }
 
         @if (twoFactorSetup) {
@@ -94,9 +100,13 @@
                     {{ copiedSecret ? 'Copiada' : 'Copiar clave' }}
                 </button>
             </div>
+
+            @if (messageSection === 'qr') {
+            <ng-container [ngTemplateOutlet]="messages" />
+            }
         </div>
 
-        <div class="setup-instructions">
+        <div class="setup-instructions" id="enable-section">
             <h3>2. Confirma la configuración</h3>
 
             <p>
@@ -123,11 +133,15 @@
                     {{ twoFactorBusy ? 'Activando...' : 'Activar verificación' }}
                 </button>
             </div>
+
+            @if (messageSection === 'enable' || messageSection === 'setup' || messageSection === 'reconfigure') {
+            <ng-container [ngTemplateOutlet]="messages" />
+            }
         </div>
         }
 
         @if (twoFactorEnabled && !twoFactorSetup) {
-        <div class="security-enabled-note">
+        <div class="security-enabled-note" id="status-section">
             <strong>Verificación en dos pasos activada</strong>
 
             <p>
@@ -135,6 +149,9 @@
                 Mantén tus códigos de recuperación en un lugar seguro.
             </p>
         </div>
+        @if (messageSection === 'status') {
+        <ng-container [ngTemplateOutlet]="messages" />
+        }
 
         @if (backupCodes.length > 0) {
         <div class="backup-codes-result">
@@ -159,7 +176,7 @@
         </div>
         }
 
-        <div class="backup-codes-section">
+        <div class="backup-codes-section" id="regenerate-section">
             <h3>Regenerar códigos de recuperación</h3>
 
             <p>
@@ -187,9 +204,13 @@
                     {{ twoFactorBusy ? 'Regenerando...' : 'Regenerar códigos' }}
                 </button>
             </div>
+
+            @if (messageSection === 'regenerate') {
+            <ng-container [ngTemplateOutlet]="messages" />
+            }
         </div>
 
-        <div class="backup-codes-section">
+        <div class="backup-codes-section" id="reconfigure-section">
             <h3>Cambiar app de autenticación</h3>
 
             <p>
@@ -219,9 +240,13 @@
                     {{ twoFactorBusy ? 'Preparando...' : 'Cambiar app' }}
                 </button>
             </div>
+
+            @if (messageSection === 'reconfigure') {
+            <ng-container [ngTemplateOutlet]="messages" />
+            }
         </div>
 
-        <div class="disable-two-factor">
+        <div class="disable-two-factor" id="disable-section">
             <h3>Desactivar verificación en dos pasos</h3>
 
             <p>
@@ -248,6 +273,10 @@
                     {{ twoFactorBusy ? 'Procesando...' : 'Desactivar verificación' }}
                 </button>
             </div>
+
+            @if (messageSection === 'disable') {
+            <ng-container [ngTemplateOutlet]="messages" />
+            }
         </div>
         }
     </section>
