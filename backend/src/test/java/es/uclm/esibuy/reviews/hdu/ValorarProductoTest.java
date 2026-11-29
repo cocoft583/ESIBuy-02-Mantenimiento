@@ -23,6 +23,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.dao.DuplicateKeyException;
 
+import es.uclm.esibuy.common.exception.BusinessRuleException;
 import es.uclm.esibuy.orders.model.Order;
 import es.uclm.esibuy.orders.model.OrderItem;
 import es.uclm.esibuy.orders.model.OrderStatus;
@@ -210,7 +211,7 @@ class ValorarProductoTest {
                                 PRODUCT_ID))
                                 .thenReturn(true);
 
-                assertThrows(IllegalArgumentException.class, () -> reviewService.createReview(
+                assertThrows(BusinessRuleException.class, () -> reviewService.createReview(
                                 CUSTOMER_ID,
                                 ORDER_ID,
                                 PRODUCT_ID,
@@ -226,8 +227,8 @@ class ValorarProductoTest {
                 when(reviewRepository.save(org.mockito.ArgumentMatchers.any(Review.class)))
                                 .thenThrow(new DuplicateKeyException("duplicate review"));
 
-                IllegalArgumentException exception = assertThrows(
-                                IllegalArgumentException.class,
+                BusinessRuleException exception = assertThrows(
+                                BusinessRuleException.class,
                                 () -> reviewService.createReview(
                                                 CUSTOMER_ID,
                                                 ORDER_ID,

@@ -6,6 +6,7 @@ import java.time.LocalDateTime;
 import java.util.List;
 
 import es.uclm.esibuy.common.exception.ApiExceptionHandler;
+import es.uclm.esibuy.common.exception.BusinessRuleException;
 import es.uclm.esibuy.common.exception.PagoFallidoException;
 import es.uclm.esibuy.common.exception.PedidoNoCompletadoException;
 import es.uclm.esibuy.orders.dto.CheckoutPaymentMethodDTO;
@@ -338,7 +339,7 @@ class OrderControllerTest {
 
         @Test
         void shouldReturnBadRequestWhenOrderDoesNotBelongToSeller() throws Exception {
-                doThrow(new IllegalArgumentException("El pedido no pertenece al vendedor"))
+                doThrow(new BusinessRuleException("El pedido no pertenece al vendedor"))
                                 .when(orderService)
                                 .updateOrderStatus(
                                                 CUSTOMER_ID, "pedido-123", OrderStatus.ENVIADO, null);

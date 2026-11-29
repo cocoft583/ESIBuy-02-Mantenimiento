@@ -10,6 +10,7 @@ import org.springframework.stereotype.Service;
 import es.uclm.esibuy.auth.passwordreset.repository.PasswordResetTokenRepository;
 import es.uclm.esibuy.cart.model.Cart;
 import es.uclm.esibuy.cart.repository.CartRepository;
+import es.uclm.esibuy.common.exception.BusinessRuleException;
 import es.uclm.esibuy.configuration.service.GeneralConfigurationService;
 import es.uclm.esibuy.common.exception.AccountPendingException;
 import es.uclm.esibuy.common.exception.DuplicateUserException;
@@ -423,7 +424,7 @@ public class UserService {
             String businessName = blankToNull(request.getBusinessName());
 
             if (businessName == null) {
-                throw new IllegalArgumentException(
+                throw new BusinessRuleException(
                         "El nombre comercial no puede estar vacío");
             }
 
@@ -484,7 +485,7 @@ public class UserService {
 
         if (user.getRole() != UserRole.ADMIN
                 && user.getRole() != UserRole.SELLER) {
-            throw new IllegalStateException(
+            throw new BusinessRuleException(
                     "La configuración del OTP por correo solo está disponible "
                             + "para administradores y vendedores");
         }
@@ -497,7 +498,7 @@ public class UserService {
 
         if (user.getRole() != UserRole.ADMIN
                 && user.getRole() != UserRole.SELLER) {
-            throw new IllegalStateException(
+            throw new BusinessRuleException(
                     "La configuración del OTP por correo solo está disponible "
                             + "para administradores y vendedores");
         }

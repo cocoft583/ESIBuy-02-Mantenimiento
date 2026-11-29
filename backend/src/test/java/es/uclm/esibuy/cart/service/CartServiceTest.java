@@ -9,6 +9,7 @@ import es.uclm.esibuy.cart.dto.CartDTO;
 import es.uclm.esibuy.cart.dto.UpdateCartItemQuantityDTO;
 import es.uclm.esibuy.cart.model.Cart;
 import es.uclm.esibuy.cart.repository.CartRepository;
+import es.uclm.esibuy.common.exception.BusinessRuleException;
 import es.uclm.esibuy.common.exception.ProductNotFoundException;
 import es.uclm.esibuy.common.exception.ProductoExclusivoPremiumException;
 import es.uclm.esibuy.common.exception.ProductoNoDisponibleException;
@@ -130,7 +131,7 @@ class CartServiceTest {
         @Test
         void shouldRejectQuantityLessThanOne() {
                 assertThrows(
-                                IllegalArgumentException.class,
+                                BusinessRuleException.class,
                                 () -> cartService.addItem(
                                                 CUSTOMER_ID,
                                                 new AddCartItemDTO(PRODUCT_ID, 0)));

@@ -9,6 +9,7 @@ import java.util.Optional;
 import com.mongodb.client.result.UpdateResult;
 import es.uclm.esibuy.cart.model.Cart;
 import es.uclm.esibuy.cart.repository.CartRepository;
+import es.uclm.esibuy.common.exception.BusinessRuleException;
 import es.uclm.esibuy.configuration.model.GeneralConfiguration;
 import es.uclm.esibuy.configuration.service.GeneralConfigurationService;
 import es.uclm.esibuy.common.exception.PagoFallidoException;
@@ -595,7 +596,7 @@ class OrderServiceTest {
                                 .thenReturn(Optional.of(order));
 
                 assertThrows(
-                                IllegalArgumentException.class,
+                                BusinessRuleException.class,
                                 () -> orderService.updateOrderStatus(
                                                 "seller-1",
                                                 "pedido-123",
@@ -626,7 +627,7 @@ class OrderServiceTest {
                 when(orderRepository.findById("pedido-123")).thenReturn(Optional.of(order));
 
                 assertThrows(
-                                IllegalArgumentException.class,
+                                BusinessRuleException.class,
                                 () -> orderService.updateOrderStatus(
                                                 "seller-1",
                                                 "pedido-123",
@@ -824,8 +825,8 @@ class OrderServiceTest {
                 when(productRepository.findById("producto-2"))
                                 .thenReturn(Optional.of(secondProduct));
 
-                IllegalArgumentException exception = assertThrows(
-                                IllegalArgumentException.class,
+                BusinessRuleException exception = assertThrows(
+                                BusinessRuleException.class,
                                 () -> orderService.createOrder(
                                                 CUSTOMER_ID,
                                                 new CreateOrderDTO("direccion-1", "pago-1")));
@@ -1201,7 +1202,7 @@ class OrderServiceTest {
                 when(orderRepository.findByIdAndCustomerId("pedido-123", CUSTOMER_ID))
                                 .thenReturn(Optional.of(order));
 
-                assertThrows(IllegalArgumentException.class,
+                assertThrows(BusinessRuleException.class,
                                 () -> orderService.confirmOrderReceipt(CUSTOMER_ID, "pedido-123"));
 
                 verify(orderRepository, never()).save(any());

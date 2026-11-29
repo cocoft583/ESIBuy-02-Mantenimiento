@@ -223,6 +223,13 @@ public class ApiExceptionHandler {
                                 MESSAGE, exception.getMessage(), CORRELATION_ID, correlationId(request)));
         }
 
+        @ExceptionHandler(BusinessRuleException.class)
+        public ResponseEntity<Map<String, String>> handleBusinessRule(BusinessRuleException exception,
+                        HttpServletRequest request) {
+                return ResponseEntity.badRequest().body(Map.of(MESSAGE, exception.getMessage(),
+                                CORRELATION_ID, correlationId(request)));
+        }
+
         @ExceptionHandler(IllegalArgumentException.class)
         public ResponseEntity<Map<String, String>> handleIllegalArgument(IllegalArgumentException exception,
                         HttpServletRequest request) {

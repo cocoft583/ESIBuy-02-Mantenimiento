@@ -18,6 +18,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import es.uclm.esibuy.common.exception.BusinessRuleException;
 import es.uclm.esibuy.configuration.service.GeneralConfigurationService;
 import es.uclm.esibuy.products.repository.ProductRepository;
 import es.uclm.esibuy.statistics.dto.ProductRatingDTO;
@@ -133,9 +134,9 @@ class StatisticsSellerRatingsServiceTest {
     @DisplayName("HU25-CP09: sin identificador de vendedor no se calcula nada")
     void shouldRejectAMissingSeller() {
         assertThatThrownBy(() -> service.getSellerRatings(" "))
-                .isInstanceOf(IllegalArgumentException.class);
+                .isInstanceOf(BusinessRuleException.class);
         assertThatThrownBy(() -> service.getSellerRatings(null))
-                .isInstanceOf(IllegalArgumentException.class);
+                .isInstanceOf(BusinessRuleException.class);
 
         verifyNoInteractions(statisticsRepository);
     }

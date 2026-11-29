@@ -13,6 +13,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import es.uclm.esibuy.common.dto.ApiResponse;
+import es.uclm.esibuy.common.exception.BusinessRuleException;
 import es.uclm.esibuy.common.filter.CorrelationIdFilter;
 import es.uclm.esibuy.security.AuthenticatedUserPrincipal;
 import es.uclm.esibuy.users.dto.UpdateUserRequestDTO;
@@ -68,7 +69,7 @@ public class AdminUserController {
                         HttpServletRequest servletRequest) {
 
                 if (principal == null) {
-                        throw new IllegalStateException(
+                        throw new BusinessRuleException(
                                         "No se pudo validar la identidad del administrador");
                 }
 

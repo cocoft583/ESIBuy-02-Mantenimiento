@@ -5,6 +5,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 
+import es.uclm.esibuy.common.exception.BusinessRuleException;
 import es.uclm.esibuy.common.exception.DuplicateWishlistException;
 import es.uclm.esibuy.common.exception.ProductNotFoundException;
 import es.uclm.esibuy.common.exception.WishlistNotFoundException;
@@ -130,9 +131,9 @@ class WishlistServiceTest {
         when(clientUser.getRole()).thenReturn(UserRole.CLIENT);
         when(userRepository.findByEmailIgnoreCase(CLIENT_EMAIL)).thenReturn(Optional.of(clientUser));
 
-        assertThrows(IllegalArgumentException.class, () -> wishlistService.createWishlist("", CLIENT_EMAIL));
-        assertThrows(IllegalArgumentException.class, () -> wishlistService.createWishlist("a", CLIENT_EMAIL));
-        assertThrows(IllegalArgumentException.class,
+        assertThrows(BusinessRuleException.class, () -> wishlistService.createWishlist("", CLIENT_EMAIL));
+        assertThrows(BusinessRuleException.class, () -> wishlistService.createWishlist("a", CLIENT_EMAIL));
+        assertThrows(BusinessRuleException.class,
                 () -> wishlistService.createWishlist("a".repeat(51), CLIENT_EMAIL));
     }
 

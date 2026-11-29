@@ -28,6 +28,7 @@ import es.uclm.esibuy.cart.dto.CartItemDTO;
 import es.uclm.esibuy.cart.model.Cart;
 import es.uclm.esibuy.cart.model.CartItem;
 import es.uclm.esibuy.cart.repository.CartRepository;
+import es.uclm.esibuy.common.exception.BusinessRuleException;
 import es.uclm.esibuy.common.exception.PagoFallidoException;
 import es.uclm.esibuy.common.exception.PedidoNoCompletadoException;
 import es.uclm.esibuy.common.exception.PedidoNotFoundException;
@@ -166,7 +167,7 @@ public class OrderService {
 
     public OrderConfirmationDTO createOrder(String customerId, CreateOrderDTO request) {
         if (request == null) {
-            throw new IllegalArgumentException("La solicitud del pedido es obligatoria");
+            throw new BusinessRuleException("La solicitud del pedido es obligatoria");
         }
 
         User customer = getCustomer(customerId);
@@ -180,10 +181,10 @@ public class OrderService {
                 request.paymentMethodId());
 
         Cart cart = cartRepository.findByCustomerId(customerId)
-                .orElseThrow(() -> new IllegalArgumentException("El carrito está vacío"));
+                .orElseThrow(() -> new BusinessRuleException("El carrito está vacío"));
 
         if (cart.getItems().isEmpty()) {
-            throw new IllegalArgumentException("El carrito está vacío");
+            throw new BusinessRuleException("El carrito está vacío");
         }
 
         List<OrderItem> items = prepareOrderItems(
@@ -310,7 +311,7 @@ public class OrderService {
 
     public List<SellerOrderDTO> getSellerOrders(String sellerId) {
         if (sellerId == null || sellerId.isBlank()) {
-            throw new IllegalArgumentException("El identificador del vendedor es obligatorio");
+            throw new BusinessRuleException("El identificador del vendedor es obligatorio");
         }
 
         Set<String> sellerProductIds = productRepository.findAllBySellerId(sellerId).stream()
@@ -354,7 +355,7 @@ public class OrderService {
         getCustomer(customerId);
 
         if (orderId == null || orderId.isBlank()) {
-            throw new IllegalArgumentException(ORDER_ID_REQUIRED_MESSAGE);
+            throw new BusinessRuleException(ORDER_ID_REQUIRED_MESSAGE);
         }
 
         Order order = orderRepository.findByIdAndCustomerId(orderId, customerId)
@@ -367,7 +368,7 @@ public class OrderService {
         getCustomer(customerId);
 
         if (orderId == null || orderId.isBlank()) {
-            throw new IllegalArgumentException(ORDER_ID_REQUIRED_MESSAGE);
+            throw new BusinessRuleException(ORDER_ID_REQUIRED_MESSAGE);
         }
 
         Order order = orderRepository.findByIdAndCustomerId(orderId, customerId)
@@ -375,7 +376,7 @@ public class OrderService {
 
         if (order.getStatus() != OrderStatus.PENDIENTE
                 || order.getPaymentStatus() != OrderPaymentStatus.PAGADO) {
-            throw new IllegalArgumentException(
+            throw new BusinessRuleException(
                     "El pedido ya no se puede cancelar en su estado actual");
         }
 
@@ -391,7 +392,7 @@ public class OrderService {
         getCustomer(customerId);
 
         if (orderId == null || orderId.isBlank()) {
-            throw new IllegalArgumentException(ORDER_ID_REQUIRED_MESSAGE);
+            throw new BusinessRuleException(ORDER_ID_REQUIRED_MESSAGE);
         }
 
         Order order = orderRepository.findByIdAndCustomerId(orderId, customerId)
@@ -408,14 +409,14 @@ public class OrderService {
         getCustomer(customerId);
 
         if (orderId == null || orderId.isBlank()) {
-            throw new IllegalArgumentException(ORDER_ID_REQUIRED_MESSAGE);
+            throw new BusinessRuleException(ORDER_ID_REQUIRED_MESSAGE);
         }
 
         Order order = orderRepository.findByIdAndCustomerId(orderId, customerId)
                 .orElseThrow(PedidoNotFoundException::new);
 
         if (order.getStatus() != OrderStatus.ENVIADO) {
-            throw new IllegalArgumentException(
+            throw new BusinessRuleException(
                     "Solo se puede confirmar la recepción de un pedido enviado");
         }
 
@@ -431,18 +432,18 @@ public class OrderService {
 
         if (sellerId == null || sellerId.isBlank()
                 || orderId == null || orderId.isBlank()) {
-            throw new IllegalArgumentException("El vendedor y el pedido son obligatorios");
+            throw new BusinessRuleException("El vendedor y el pedido son obligatorios");
         }
 
         Order order = orderRepository.findById(orderId)
-                .orElseThrow(() -> new IllegalArgumentException("El pedido no existe"));
+                .orElseThrow(() -> new BusinessRuleException("El pedido no existe"));
 
         if (status == null) {
-            throw new IllegalArgumentException("El estado es obligatorio");
+            throw new BusinessRuleException("El estado es obligatorio");
         }
 
         if (status == OrderStatus.ENTREGADO) {
-            throw new IllegalArgumentException(
+            throw new BusinessRuleException(
                     "La recepción del pedido debe confirmarla el cliente");
         }
 
@@ -450,7 +451,7 @@ public class OrderService {
 
         if (isStatusRegression(order.getStatus(), status)
                 && (justification == null || justification.isBlank())) {
-            throw new IllegalArgumentException(
+            throw new BusinessRuleException(
                     "La justificación es obligatoria para retroceder el estado");
         }
 
@@ -463,7 +464,7 @@ public class OrderService {
                         || sellerProductIds.contains(item.productId()));
 
         if (!belongsToSeller) {
-            throw new IllegalArgumentException("El pedido no pertenece al vendedor");
+            throw new BusinessRuleException("El pedido no pertenece al vendedor");
         }
 
         order.setStatus(status);
@@ -495,7 +496,7 @@ public class OrderService {
         }
 
         if (currentStatus == OrderStatus.CANCELADO || currentStatus == OrderStatus.ENTREGADO) {
-            throw new IllegalArgumentException(
+            throw new BusinessRuleException(
                     "No se puede modificar un pedido que ya está " + currentStatus.name().toLowerCase());
         }
 
@@ -517,7 +518,7 @@ public class OrderService {
         if (currentStatus != OrderStatus.PENDIENTE
                 && currentStatus != OrderStatus.PAGADO
                 && currentStatus != OrderStatus.PREPARANDO) {
-            throw new IllegalArgumentException(
+            throw new BusinessRuleException(
                     "Un pedido enviado o entregado ya no puede ser cancelado");
         }
     }
@@ -525,16 +526,16 @@ public class OrderService {
     private void validateForwardTransition(OrderStatus currentStatus, OrderStatus newStatus) {
         if (currentStatus == OrderStatus.PENDIENTE || currentStatus == OrderStatus.PAGADO) {
             if (newStatus != OrderStatus.PREPARANDO) {
-                throw new IllegalArgumentException(
+                throw new BusinessRuleException(
                         "Un pedido pendiente debe pasar a preparación antes de enviarse");
             }
         } else if (currentStatus == OrderStatus.PREPARANDO) {
             if (newStatus != OrderStatus.ENVIADO) {
-                throw new IllegalArgumentException(
+                throw new BusinessRuleException(
                         "Un pedido en preparación solo puede pasar a enviado");
             }
         } else if (currentStatus == OrderStatus.ENVIADO) {
-            throw new IllegalArgumentException(
+            throw new BusinessRuleException(
                     "Un pedido enviado no puede modificarse directamente a este estado");
         }
     }
@@ -665,7 +666,7 @@ public class OrderService {
 
     private User getCustomer(String customerId) {
         if (customerId == null || customerId.isBlank()) {
-            throw new IllegalArgumentException("El identificador del cliente es obligatorio");
+            throw new BusinessRuleException("El identificador del cliente es obligatorio");
         }
 
         User customer = userRepository.findById(customerId)
@@ -719,12 +720,12 @@ public class OrderService {
         }
 
         if (items.isEmpty()) {
-            throw new IllegalArgumentException(
+            throw new BusinessRuleException(
                     "No hay productos válidos para tramitar este pedido.");
         }
 
         if (sellers.size() > 1) {
-            throw new IllegalArgumentException(
+            throw new BusinessRuleException(
                     "No se puede realizar un pedido con productos de diferentes vendedores. "
                             + "Debes realizar un pedido independiente por cada vendedor.");
         }

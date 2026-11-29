@@ -7,6 +7,8 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
+import es.uclm.esibuy.common.exception.BusinessRuleException;
+
 import java.util.List;
 
 import org.junit.jupiter.api.BeforeEach;
@@ -36,7 +38,7 @@ class CompromisedPasswordServiceTest {
         @Test
         void shouldRejectNullPassword() {
                 assertThrows(
-                                IllegalArgumentException.class,
+                                BusinessRuleException.class,
                                 () -> service.validatePassword(null));
 
                 verifyNoInteractions(hibpPasswordClient);
@@ -45,7 +47,7 @@ class CompromisedPasswordServiceTest {
         @Test
         void shouldRejectBlankPassword() {
                 assertThrows(
-                                IllegalArgumentException.class,
+                                BusinessRuleException.class,
                                 () -> service.validatePassword("   "));
 
                 verifyNoInteractions(hibpPasswordClient);

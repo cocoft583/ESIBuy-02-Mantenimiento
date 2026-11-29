@@ -17,6 +17,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import es.uclm.esibuy.common.exception.BusinessRuleException;
 import es.uclm.esibuy.common.exception.UserDeletionConflictException;
 import es.uclm.esibuy.common.exception.UserNotFoundException;
 import es.uclm.esibuy.users.dto.UpdateUserRequestDTO;
@@ -150,7 +151,7 @@ class AdminUserServiceTest {
 
     @Test
     void rejectsMalformedIdWithoutAccessingRepository() {
-        assertThrows(IllegalStateException.class, () -> service.delete("not-an-object-id", "admin-id"));
+        assertThrows(BusinessRuleException.class, () -> service.delete("not-an-object-id", "admin-id"));
 
         verify(userRepository, never()).findById("not-an-object-id");
     }
@@ -160,7 +161,7 @@ class AdminUserServiceTest {
         String adminId = "507f1f77bcf86cd799439011";
         String alternateCaseAdminId = adminId.toUpperCase(Locale.ROOT);
 
-        assertThrows(IllegalStateException.class,
+        assertThrows(BusinessRuleException.class,
                 () -> service.delete(alternateCaseAdminId, adminId));
 
         verify(userRepository, never()).delete(any(User.class));
