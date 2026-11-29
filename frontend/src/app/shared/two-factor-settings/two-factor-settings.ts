@@ -124,8 +124,6 @@ export class TwoFactorSettingsComponent {
                 void this.processTwoFactorSetup(result);
             },
             error: (error: TwoFactorHttpError) => {
-                console.error('[2FA] Error en la petición:', error);
-
                 this.twoFactorError = this.twoFactorService.getErrorMessage(
                     error,
                     'No se ha podido iniciar la configuración de la verificación en dos pasos.',
@@ -163,9 +161,7 @@ export class TwoFactorSettingsComponent {
                 margin: 2,
                 width: 240,
             });
-        } catch (error: unknown) {
-            console.error('[2FA] Error generando el QR:', error);
-
+        } catch {
             this.messageSection = 'qr';
             this.twoFactorError =
                 'No se ha podido generar el código QR. Puedes utilizar la clave manual.';
@@ -173,13 +169,6 @@ export class TwoFactorSettingsComponent {
             this.qrGenerating = false;
             this.twoFactorBusy = false;
             this.cdr.detectChanges();
-
-            console.log('[2FA] Estado final:', {
-                setupDisponible: !!this.twoFactorSetup,
-                qrDisponible: !!this.qrImage,
-                generandoQR: this.qrGenerating,
-                ocupado: this.twoFactorBusy,
-            });
         }
     }
 
@@ -220,8 +209,6 @@ export class TwoFactorSettingsComponent {
                 this.cdr.detectChanges();
             },
             error: (error: TwoFactorHttpError) => {
-                console.error('[2FA] Error en la petición:', error);
-
                 this.twoFactorError = this.twoFactorService.getErrorMessage(
                     error,
                     'No se ha podido activar la verificación en dos pasos.',
