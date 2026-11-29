@@ -202,6 +202,8 @@ export class TwoFactorSettingsComponent {
                     'La verificación en dos pasos se ha activado correctamente.';
 
                 this.twoFactorBusy = false;
+                // La app no usa zone.js: sin esto la pantalla no se entera de la respuesta
+                this.cdr.detectChanges();
             },
             error: (error: TwoFactorHttpError) => {
                 console.error('[2FA] Error en la petición:', error);
@@ -212,6 +214,7 @@ export class TwoFactorSettingsComponent {
                 );
 
                 this.twoFactorBusy = false;
+                this.cdr.detectChanges();
             },
         });
     }
@@ -241,6 +244,7 @@ export class TwoFactorSettingsComponent {
                     'Se han generado nuevos códigos de recuperación.';
 
                 this.twoFactorBusy = false;
+                this.cdr.detectChanges();
             },
             error: (error: TwoFactorHttpError) => {
                 this.twoFactorError = this.twoFactorService.getErrorMessage(
@@ -249,6 +253,7 @@ export class TwoFactorSettingsComponent {
                 );
 
                 this.twoFactorBusy = false;
+                this.cdr.detectChanges();
             },
         });
     }
@@ -284,6 +289,7 @@ export class TwoFactorSettingsComponent {
                     'La verificación en dos pasos se ha desactivado.';
 
                 this.twoFactorBusy = false;
+                this.cdr.detectChanges();
             },
             error: (error: TwoFactorHttpError) => {
                 this.twoFactorError = this.twoFactorService.getErrorMessage(
@@ -292,6 +298,7 @@ export class TwoFactorSettingsComponent {
                 );
 
                 this.twoFactorBusy = false;
+                this.cdr.detectChanges();
             },
         });
     }
