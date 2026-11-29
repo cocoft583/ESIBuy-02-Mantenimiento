@@ -98,7 +98,7 @@ public class MongoStatisticsRepository implements StatisticsRepository {
         operations.add(Aggregation.group(PRODUCT_ID)
                 .first("items.nombre").as("productName")
                 // El máximo ignora los nulos: se queda con el vendedor si alguna línea lo guarda
-                .max(SELLER_LINE).as("sellerId")
+                .max(SELLER_LINE).as(SELLER_ID)
                 .sum("items.cantidad").as(UNITS_SOLD)
                 .sum(SUBTOTAL_VALUE).as(REVENUE));
         // El desempate por identificador hace que el top sea siempre el mismo (RN-01)
@@ -240,7 +240,7 @@ public class MongoStatisticsRepository implements StatisticsRepository {
         return new ProductSalesRow(
                 document.getString(ID),
                 document.getString("productName"),
-                document.getString("sellerId"),
+                document.getString(SELLER_ID),
                 ((Number) document.get(UNITS_SOLD)).longValue(),
                 toMoney(document.get(REVENUE)));
     }
