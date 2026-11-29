@@ -74,6 +74,18 @@ class ApiExceptionHandlerTest {
         assertEquals("test-product-410", response.getBody().get("correlationId"));
     }
 
+    @Test
+    void businessRuleExceptionReturnsBadRequestWithItsMessage() {
+        MockHttpServletRequest request = requestWithCorrelationId("test-business-400");
+
+        ResponseEntity<Map<String, String>> response =
+                handler.handleBusinessRule(new BusinessRuleException("El carrito está vacío"), request);
+
+        assertEquals(HttpStatus.BAD_REQUEST, response.getStatusCode());
+        assertEquals("El carrito está vacío", response.getBody().get("message"));
+        assertEquals("test-business-400", response.getBody().get("correlationId"));
+    }
+
     private MockHttpServletRequest requestWithCorrelationId(String id) {
         MockHttpServletRequest request = new MockHttpServletRequest();
         request.setAttribute(CorrelationIdFilter.ATTRIBUTE, id);
