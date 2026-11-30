@@ -434,7 +434,7 @@
   text-decoration: none;
 }
 
-.seller-layout .navigation-link:hover:not(.is-disabled),
+.seller-layout .navigation-link:hover,
 .seller-layout .navigation-link.is-active {
   background: #1d4357;
   color: #fff;
@@ -443,12 +443,6 @@
 .seller-layout .navigation-link.is-active {
   border-left-color: transparent;
   box-shadow: inset 3px 0 var(--color-brand-accent);
-}
-
-.seller-layout .navigation-link.is-disabled {
-  color: #aebdc7;
-  cursor: not-allowed;
-  opacity: 0.72;
 }
 
 .seller-layout .navigation-icon {
