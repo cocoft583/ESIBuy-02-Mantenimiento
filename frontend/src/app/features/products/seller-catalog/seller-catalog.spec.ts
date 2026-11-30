@@ -81,7 +81,6 @@ describe('SellerCatalog', () => {
       'Catálogo',
       'Pedidos',
       'Estadísticas',
-      'Valoraciones',
     ]);
     expect(element.textContent).toContain('Auriculares');
     expect(element.querySelector('.stock-badge')?.textContent?.replace(/\s+/g, ' ').trim()).toBe('Stock bajo · 3');
@@ -99,9 +98,8 @@ describe('SellerCatalog', () => {
     expect(element.querySelector('.reset-filter-btn')?.textContent).toContain('Limpiar filtros');
     expect(element.querySelector<HTMLImageElement>('.product-image')?.alt).toBe('');
     expect(element.querySelector('input[type="search"]')?.hasAttribute('aria-label')).toBe(true);
-    // Las estadísticas ya están disponibles (HU24); solo las valoraciones siguen pendientes
-    expect(element.querySelectorAll('.navigation-link[aria-disabled="true"]')).toHaveLength(1);
-    expect(element.querySelectorAll('.navigation-link[title="Próximamente"]')).toHaveLength(1);
+    // Las valoraciones del vendedor están dentro de Estadísticas: no hay enlaces deshabilitados
+    expect(element.querySelectorAll('.navigation-link[aria-disabled="true"]')).toHaveLength(0);
     expect(element.querySelector('.navigation-link[href="/seller/estadisticas"]')?.textContent?.trim())
       .toBe('Estadísticas');
 
