@@ -76,6 +76,8 @@ p {
   margin-bottom: 6px;
   color: #fff;
   font-size: clamp(24px, 2.2vw, 30px);
+  /* El número de pedido es un id largo sin espacios: que parta en el móvil */
+  overflow-wrap: anywhere;
 }
 
 .detail-header p {

@@ -452,6 +452,11 @@ body {
   box-sizing: border-box;
 }
 
+/* En la app, un doble toque no amplía la página, como en una app nativa */
+html.native-app {
+  touch-action: manipulation;
+}
+
 /* En la app la barra de pestañas del cliente va fija abajo: hueco para que no tape el pie */
 @media (max-width: 760px) {
   html.native-app body:has(.app-sidebar--client) {
