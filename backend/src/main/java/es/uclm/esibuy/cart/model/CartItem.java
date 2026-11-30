@@ -1,5 +1,7 @@
 package es.uclm.esibuy.cart.model;
 
+import es.uclm.esibuy.common.exception.BusinessRuleException;
+
 import java.math.BigDecimal;
 import java.util.Objects;
 
@@ -78,7 +80,7 @@ public class CartItem {
 
     void setQuantity(int quantity) {
         if (quantity < 1) {
-            throw new IllegalArgumentException("La cantidad debe ser como mínimo 1");
+            throw new BusinessRuleException("La cantidad debe ser como mínimo 1");
         }
 
         this.quantity = quantity;

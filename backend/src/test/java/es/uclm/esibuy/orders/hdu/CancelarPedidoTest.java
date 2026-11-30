@@ -28,6 +28,7 @@ import org.springframework.data.mongodb.core.MongoTemplate;
 import org.springframework.data.mongodb.core.query.Query;
 import org.springframework.data.mongodb.core.query.Update;
 
+import es.uclm.esibuy.common.exception.BusinessRuleException;
 import es.uclm.esibuy.common.exception.PedidoNotFoundException;
 import es.uclm.esibuy.cart.repository.CartRepository;
 import es.uclm.esibuy.configuration.service.GeneralConfigurationService;
@@ -128,8 +129,8 @@ class CancelarPedidoTest {
         when(order.getStatus()).thenReturn(OrderStatus.ENVIADO);
 
         // Act and Assert
-        IllegalArgumentException exception = assertThrows(
-                IllegalArgumentException.class,
+        BusinessRuleException exception = assertThrows(
+                BusinessRuleException.class,
                 () -> orderService.cancelCustomerOrder(CUSTOMER_ID, ORDER_ID));
 
         // Assert
@@ -231,8 +232,8 @@ class CancelarPedidoTest {
         when(order.getPaymentStatus()).thenReturn(OrderPaymentStatus.PENDIENTE);
 
         // Act and Assert
-        IllegalArgumentException exception = assertThrows(
-                IllegalArgumentException.class,
+        BusinessRuleException exception = assertThrows(
+                BusinessRuleException.class,
                 () -> orderService.cancelCustomerOrder(CUSTOMER_ID, ORDER_ID));
 
         // Assert

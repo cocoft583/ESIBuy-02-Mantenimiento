@@ -6,6 +6,7 @@ import java.util.Objects;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Service;
 
+import es.uclm.esibuy.common.exception.BusinessRuleException;
 import es.uclm.esibuy.orders.model.Order;
 import es.uclm.esibuy.orders.model.OrderStatus;
 import es.uclm.esibuy.orders.repository.OrderRepository;
@@ -50,21 +51,21 @@ public class ReviewService {
             String comment) {
 
         var order = orderRepository.findByIdAndCustomerId(orderId, customerId)
-                .orElseThrow(() -> new IllegalArgumentException(
+                .orElseThrow(() -> new BusinessRuleException(
                         "El pedido no pertenece al cliente"));
 
         if (order.getStatus() != OrderStatus.ENTREGADO) {
-            throw new IllegalArgumentException(
+            throw new BusinessRuleException(
                     "El pedido todavía no ha sido entregado");
         }
 
         if (!isValidRating(rating)) {
-            throw new IllegalArgumentException(
+            throw new BusinessRuleException(
                     "La puntuación debe estar entre 1 y 5");
         }
 
         if (!orderContainsProduct(order, productId)) {
-            throw new IllegalArgumentException(
+            throw new BusinessRuleException(
                     "El cliente no ha comprado este producto");
         }
 
@@ -72,13 +73,13 @@ public class ReviewService {
                 customerId,
                 orderId,
                 productId)) {
-            throw new IllegalArgumentException(DUPLICATE_REVIEW_MESSAGE);
+            throw new BusinessRuleException(DUPLICATE_REVIEW_MESSAGE);
         }
 
         try {
             saveReview(new Review(customerId, orderId, productId, rating, comment));
         } catch (DuplicateKeyException exception) {
-            throw new IllegalArgumentException(DUPLICATE_REVIEW_MESSAGE, exception);
+            throw new BusinessRuleException(DUPLICATE_REVIEW_MESSAGE, exception);
         }
 
         productRepository.findById(productId).ifPresent(product -> updateProductRating(product, rating));
@@ -90,7 +91,7 @@ public class ReviewService {
             String productId) {
 
         var order = orderRepository.findByIdAndCustomerId(orderId, customerId)
-                .orElseThrow(() -> new IllegalArgumentException(
+                .orElseThrow(() -> new BusinessRuleException(
                         "El pedido no pertenece al cliente"));
 
         if (order.getStatus() != OrderStatus.ENTREGADO) {

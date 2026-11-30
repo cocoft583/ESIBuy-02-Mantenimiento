@@ -5,6 +5,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 
+import es.uclm.esibuy.common.exception.BusinessRuleException;
 import es.uclm.esibuy.configuration.service.GeneralConfigurationService;
 import es.uclm.esibuy.products.model.Product;
 import es.uclm.esibuy.products.model.ProductDetails;
@@ -234,8 +235,8 @@ class StatisticsServiceTest {
     @Test
     @DisplayName("HU24-CP01: el ámbito vendedor exige el vendedor de la sesión")
     void shouldRequireTheSellerForTheSellerScope() {
-        assertThrows(IllegalArgumentException.class, () -> service.getSales(StatisticsScope.VENDEDOR, null));
-        assertThrows(IllegalArgumentException.class, () -> service.getSellerSales(" "));
+        assertThrows(BusinessRuleException.class, () -> service.getSales(StatisticsScope.VENDEDOR, null));
+        assertThrows(BusinessRuleException.class, () -> service.getSellerSales(" "));
         verifyNoInteractions(statisticsRepository);
     }
 

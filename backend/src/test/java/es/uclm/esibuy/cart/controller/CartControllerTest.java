@@ -7,6 +7,7 @@ import es.uclm.esibuy.cart.dto.CartDTO;
 import es.uclm.esibuy.cart.dto.CartItemDTO;
 import es.uclm.esibuy.cart.service.CartService;
 import es.uclm.esibuy.common.exception.ApiExceptionHandler;
+import es.uclm.esibuy.common.exception.BusinessRuleException;
 import es.uclm.esibuy.common.exception.ProductNotFoundException;
 import es.uclm.esibuy.common.exception.ProductoExclusivoPremiumException;
 import es.uclm.esibuy.common.exception.ProductoNoDisponibleException;
@@ -321,7 +322,7 @@ class CartControllerTest {
         @Test
         void shouldReturnBadRequestForSemanticallyInvalidRequest() throws Exception {
                 when(cartService.addItem(eq(CUSTOMER_ID), any()))
-                                .thenThrow(new IllegalArgumentException("La cantidad debe ser como mínimo 1"));
+                                .thenThrow(new BusinessRuleException("La cantidad debe ser como mínimo 1"));
 
                 mockMvc.perform(post(API + "/items")
                                 .with(authentication(authenticationFor(UserRole.CLIENT)))

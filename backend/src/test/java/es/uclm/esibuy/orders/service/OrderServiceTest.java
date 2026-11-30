@@ -9,6 +9,7 @@ import java.util.Optional;
 import com.mongodb.client.result.UpdateResult;
 import es.uclm.esibuy.cart.model.Cart;
 import es.uclm.esibuy.cart.repository.CartRepository;
+import es.uclm.esibuy.common.exception.BusinessRuleException;
 import es.uclm.esibuy.configuration.model.GeneralConfiguration;
 import es.uclm.esibuy.configuration.service.GeneralConfigurationService;
 import es.uclm.esibuy.common.exception.PagoFallidoException;
@@ -591,11 +592,14 @@ class OrderServiceTest {
 
                 when(order.getStatus()).thenReturn(OrderStatus.ENVIADO);
 
+                when(order.getItems()).thenReturn(List.of(new OrderItem(
+                                PRODUCT_ID, "Auriculares", 1, PRICE, PRICE, null, "seller-1")));
+
                 when(orderRepository.findById("pedido-123"))
                                 .thenReturn(Optional.of(order));
 
                 assertThrows(
-                                IllegalArgumentException.class,
+                                BusinessRuleException.class,
                                 () -> orderService.updateOrderStatus(
                                                 "seller-1",
                                                 "pedido-123",
@@ -606,27 +610,34 @@ class OrderServiceTest {
         }
 
         @Test
+        void shouldAnswerTheSameForAMissingOrderAndForAnotherSellersOrder() {
+                Order foreignOrder = org.mockito.Mockito.mock(Order.class);
+
+                // Estado final: si se validara antes la transición, el error delataría que el pedido existe
+                org.mockito.Mockito.lenient().when(foreignOrder.getStatus()).thenReturn(OrderStatus.ENTREGADO);
+                when(foreignOrder.getItems()).thenReturn(List.of(new OrderItem(
+                                PRODUCT_ID, "Auriculares", 1, PRICE, PRICE, null, "seller-2")));
+
+                when(orderRepository.findById("pedido-ajeno")).thenReturn(Optional.of(foreignOrder));
+                when(orderRepository.findById("pedido-inexistente")).thenReturn(Optional.empty());
+
+                PedidoNotFoundException foreign = assertThrows(
+                                PedidoNotFoundException.class,
+                                () -> orderService.updateOrderStatus(
+                                                "seller-1", "pedido-ajeno", OrderStatus.PREPARANDO, null));
+                PedidoNotFoundException missing = assertThrows(
+                                PedidoNotFoundException.class,
+                                () -> orderService.updateOrderStatus(
+                                                "seller-1", "pedido-inexistente", OrderStatus.PREPARANDO, null));
+
+                assertEquals(missing.getMessage(), foreign.getMessage());
+                verify(orderRepository, never()).save(any(Order.class));
+        }
+
+        @Test
         void shouldRejectSellerSettingDeliveredStatus() {
-                Order order = new Order(
-                                CUSTOMER_ID,
-                                List.of(),
-                                PRICE,
-                                new OrderShippingAddress(
-                                                "direccion-1",
-                                                "Ana López",
-                                                "Calle Mayor 1",
-                                                null,
-                                                "13001",
-                                                "Ciudad Real",
-                                                "Ciudad Real",
-                                                "600123456"),
-                                new OrderPaymentMethod("pago-1", null, "1234"),
-                                OrderStatus.ENVIADO);
-
-                when(orderRepository.findById("pedido-123")).thenReturn(Optional.of(order));
-
                 assertThrows(
-                                IllegalArgumentException.class,
+                                BusinessRuleException.class,
                                 () -> orderService.updateOrderStatus(
                                                 "seller-1",
                                                 "pedido-123",
@@ -824,8 +835,8 @@ class OrderServiceTest {
                 when(productRepository.findById("producto-2"))
                                 .thenReturn(Optional.of(secondProduct));
 
-                IllegalArgumentException exception = assertThrows(
-                                IllegalArgumentException.class,
+                BusinessRuleException exception = assertThrows(
+                                BusinessRuleException.class,
                                 () -> orderService.createOrder(
                                                 CUSTOMER_ID,
                                                 new CreateOrderDTO("direccion-1", "pago-1")));
@@ -1201,7 +1212,7 @@ class OrderServiceTest {
                 when(orderRepository.findByIdAndCustomerId("pedido-123", CUSTOMER_ID))
                                 .thenReturn(Optional.of(order));
 
-                assertThrows(IllegalArgumentException.class,
+                assertThrows(BusinessRuleException.class,
                                 () -> orderService.confirmOrderReceipt(CUSTOMER_ID, "pedido-123"));
 
                 verify(orderRepository, never()).save(any());

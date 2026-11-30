@@ -6,6 +6,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 
+import es.uclm.esibuy.common.exception.BusinessRuleException;
 import es.uclm.esibuy.common.exception.DuplicateWishlistException;
 import es.uclm.esibuy.common.exception.ProductNotFoundException;
 import es.uclm.esibuy.common.exception.ProductoNoDisponibleException;
@@ -192,11 +193,11 @@ public class WishlistService {
 
     private String validateName(String name) {
         if (name == null || name.trim().isBlank()) {
-            throw new IllegalArgumentException("El nombre de la lista de deseos es obligatorio");
+            throw new BusinessRuleException("El nombre de la lista de deseos es obligatorio");
         }
         String trimmed = name.trim();
         if (trimmed.length() < 2 || trimmed.length() > 50) {
-            throw new IllegalArgumentException("El nombre debe tener entre 2 y 50 caracteres");
+            throw new BusinessRuleException("El nombre debe tener entre 2 y 50 caracteres");
         }
         return trimmed;
     }

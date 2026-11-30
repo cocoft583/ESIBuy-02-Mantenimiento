@@ -2,6 +2,7 @@ package es.uclm.esibuy.users.service;
 
 import org.springframework.stereotype.Service;
 
+import es.uclm.esibuy.common.exception.BusinessRuleException;
 import es.uclm.esibuy.common.exception.DuplicateUserException;
 import es.uclm.esibuy.common.exception.UserDeletionConflictException;
 import es.uclm.esibuy.common.exception.UserNotFoundException;
@@ -99,10 +100,10 @@ public class AdminUserService {
 
     public void delete(String id, String authenticatedUserId) {
         if (id == null || !id.matches("[a-fA-F0-9]{24}")) {
-            throw new IllegalStateException("El identificador del usuario no es válido");
+            throw new BusinessRuleException("El identificador del usuario no es válido");
         }
         if (id.equalsIgnoreCase(authenticatedUserId)) {
-            throw new IllegalStateException("No puedes eliminar tu propia cuenta");
+            throw new BusinessRuleException("No puedes eliminar tu propia cuenta");
         }
 
         User user = findById(id);

@@ -11,6 +11,7 @@ import java.util.Objects;
 
 import org.springframework.stereotype.Service;
 
+import es.uclm.esibuy.common.exception.BusinessRuleException;
 import es.uclm.esibuy.configuration.service.GeneralConfigurationService;
 import es.uclm.esibuy.products.model.Product;
 import es.uclm.esibuy.products.repository.ProductRepository;
@@ -87,7 +88,7 @@ public class StatisticsService {
 
     public SalesStatisticsDTO getSellerSales(String sellerId) {
         if (sellerId == null || sellerId.isBlank()) {
-            throw new IllegalArgumentException("El identificador del vendedor es obligatorio");
+            throw new BusinessRuleException("El identificador del vendedor es obligatorio");
         }
 
         // Los productos del vendedor dan el nombre actual y los que no tienen ninguna venta
@@ -182,7 +183,7 @@ public class StatisticsService {
      */
     public SellerRatingStatisticsDTO getSellerRatings(String sellerId) {
         if (sellerId == null || sellerId.isBlank()) {
-            throw new IllegalArgumentException("El identificador del vendedor es obligatorio");
+            throw new BusinessRuleException("El identificador del vendedor es obligatorio");
         }
 
         List<ProductRatingRow> rows = statisticsRepository.findSellerRatedProducts(sellerId);

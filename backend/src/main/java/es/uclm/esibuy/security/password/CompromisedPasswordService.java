@@ -1,5 +1,7 @@
 package es.uclm.esibuy.security.password;
 
+import es.uclm.esibuy.common.exception.BusinessRuleException;
+
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
@@ -21,7 +23,7 @@ public class CompromisedPasswordService {
 
     public void validatePassword(String password) {
         if (password == null || password.isBlank()) {
-            throw new IllegalArgumentException("La contraseña no puede estar vacía.");
+            throw new BusinessRuleException("La contraseña no puede estar vacía.");
         }
 
         String hash = calculateSha1(password);

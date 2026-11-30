@@ -15,6 +15,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import es.uclm.esibuy.common.exception.BusinessRuleException;
 import es.uclm.esibuy.common.exception.UserDeletionConflictException;
 import es.uclm.esibuy.common.exception.UserNotFoundException;
 import es.uclm.esibuy.security.AuthenticatedUserPrincipal;
@@ -208,7 +209,7 @@ class AdminUserControllerTest {
 
         @Test
         void invalidDeleteRequestReturnsGenericBadRequestWithCorrelationId() throws Exception {
-                doThrow(new IllegalStateException("El identificador del usuario no es válido"))
+                doThrow(new BusinessRuleException("El identificador del usuario no es válido"))
                                 .when(adminUserService).delete(USER_ID, ADMIN_ID);
 
                 mockMvc.perform(delete("/api/v1/admin/users/{id}", USER_ID)

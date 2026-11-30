@@ -13,6 +13,7 @@ import es.uclm.esibuy.cart.dto.UpdateCartItemQuantityDTO;
 import es.uclm.esibuy.cart.model.Cart;
 import es.uclm.esibuy.cart.model.CartItem;
 import es.uclm.esibuy.cart.repository.CartRepository;
+import es.uclm.esibuy.common.exception.BusinessRuleException;
 import es.uclm.esibuy.common.exception.ProductNotFoundException;
 import es.uclm.esibuy.common.exception.ProductoExclusivoPremiumException;
 import es.uclm.esibuy.common.exception.ProductoNoDisponibleException;
@@ -84,7 +85,7 @@ public class CartService {
 
     public CartDTO getCart(String customerId) {
         if (customerId == null || customerId.isBlank()) {
-            throw new IllegalArgumentException(CUSTOMER_ID_REQUIRED);
+            throw new BusinessRuleException(CUSTOMER_ID_REQUIRED);
         }
 
         return cartRepository.findByCustomerId(customerId)
@@ -129,15 +130,15 @@ public class CartService {
 
     private void validateRequest(String customerId, AddCartItemDTO request) {
         if (customerId == null || customerId.isBlank()) {
-            throw new IllegalArgumentException(CUSTOMER_ID_REQUIRED);
+            throw new BusinessRuleException(CUSTOMER_ID_REQUIRED);
         }
 
         if (request == null || request.productId() == null || request.productId().isBlank()) {
-            throw new IllegalArgumentException(PRODUCT_ID_REQUIRED);
+            throw new BusinessRuleException(PRODUCT_ID_REQUIRED);
         }
 
         if (request.quantity() == null || request.quantity() < 1) {
-            throw new IllegalArgumentException("La cantidad debe ser como mínimo 1");
+            throw new BusinessRuleException("La cantidad debe ser como mínimo 1");
         }
     }
 
@@ -149,17 +150,17 @@ public class CartService {
         validateCustomerAndProduct(customerId, productId);
 
         if (request == null || request.quantity() == null || request.quantity() < 0) {
-            throw new IllegalArgumentException("La cantidad debe ser como mínimo 0");
+            throw new BusinessRuleException("La cantidad debe ser como mínimo 0");
         }
     }
 
     private void validateCustomerAndProduct(String customerId, String productId) {
         if (customerId == null || customerId.isBlank()) {
-            throw new IllegalArgumentException(CUSTOMER_ID_REQUIRED);
+            throw new BusinessRuleException(CUSTOMER_ID_REQUIRED);
         }
 
         if (productId == null || productId.isBlank()) {
-            throw new IllegalArgumentException(PRODUCT_ID_REQUIRED);
+            throw new BusinessRuleException(PRODUCT_ID_REQUIRED);
         }
     }
 

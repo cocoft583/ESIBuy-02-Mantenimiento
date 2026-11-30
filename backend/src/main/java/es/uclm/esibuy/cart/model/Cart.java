@@ -1,5 +1,7 @@
 package es.uclm.esibuy.cart.model;
 
+import es.uclm.esibuy.common.exception.BusinessRuleException;
+
 import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.List;
@@ -85,7 +87,7 @@ public class Cart {
 
     public boolean updateItemQuantity(String productId, int quantity) {
         if (quantity < 0) {
-            throw new IllegalArgumentException("La cantidad no puede ser negativa");
+            throw new BusinessRuleException("La cantidad no puede ser negativa");
         }
 
         if (quantity == 0) {
