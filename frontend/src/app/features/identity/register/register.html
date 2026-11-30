@@ -181,10 +181,16 @@
             DNI <span class="required">*</span>
           </label>
 
-          <input id="nationalId" type="text" formControlName="nationalId" />
+          <input id="nationalId" type="text" formControlName="nationalId" maxlength="9"
+            placeholder="12345678A" autocomplete="off" />
 
           <span class="error" *ngIf="form.get('nationalId')?.touched && form.get('nationalId')?.hasError('required')">
             El DNI es obligatorio
+          </span>
+
+          <span id="nationalId-error" class="error"
+            *ngIf="form.get('nationalId')?.touched && form.get('nationalId')?.hasError('pattern')">
+            El DNI debe tener 8 números y una letra
           </span>
 
         </div>

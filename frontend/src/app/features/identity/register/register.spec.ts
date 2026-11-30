@@ -77,7 +77,7 @@ describe('Register', () => {
             firstName: 'Celia',
             lastName: 'López',
             birthDate: '1990-01-01',
-            nationalId: '128391023h',
+            nationalId: '12839102H',
             email: 'celia@example.com',
             phone: '232313412',
             customerType: 'PREMIUM',
@@ -90,6 +90,36 @@ describe('Register', () => {
         expect(registerClient).toHaveBeenCalledWith(expect.objectContaining({
             customerType: 'PREMIUM',
         }));
+    });
+
+    it.each(['asdasdas', '1234567Z', '123456789', '12345678ZZ', 'ABCDEFGHZ', '12345678-Z'])(
+        'no registra al cliente si el DNI "%s" no tiene 8 números y una letra',
+        (nationalId) => {
+            component.form.setValue({
+                firstName: 'Celia',
+                lastName: 'López',
+                birthDate: '1990-01-01',
+                nationalId,
+                email: 'celia@example.com',
+                phone: '232313412',
+                customerType: 'STANDARD',
+                password: 'Password123!',
+                repeatedPassword: 'Password123!',
+            });
+
+            component.onSubmit();
+            fixture.detectChanges();
+
+            expect(registerClient).not.toHaveBeenCalled();
+            expect(fixture.nativeElement.querySelector('#nationalId-error')?.textContent)
+                .toContain('El DNI debe tener 8 números y una letra');
+        },
+    );
+
+    it('limita el DNI del cliente a 9 caracteres en el campo', () => {
+        const input = fixture.nativeElement.querySelector('#nationalId') as HTMLInputElement;
+
+        expect(input.getAttribute('maxlength')).toBe('9');
     });
 
     it('places the Other category last in the seller registration options', async () => {
@@ -235,7 +265,7 @@ describe('Register', () => {
             firstName: 'Celia',
             lastName: 'López',
             birthDate: '1990-01-01',
-            nationalId: '128391023h',
+            nationalId: '12839102H',
             email: 'celia@example.com',
             phone: '232313412',
             customerType: 'STANDARD',
