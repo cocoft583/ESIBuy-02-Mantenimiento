@@ -110,6 +110,7 @@ private static final String NO_PERMISSIONS_MESSAGE = "No tiene permisos para mod
                 Boolean.TRUE.equals(request.getAvailable()),
                 seller.getId()));
         product.setPremiumOnly(Boolean.TRUE.equals(request.getPremiumOnly()));
+        product.setNewProductAlertPending(!product.isAvailable());
 
         Product saved = productRepository.save(product);
         publishCreation(saved);
@@ -141,6 +142,7 @@ private static final String NO_PERMISSIONS_MESSAGE = "No tiene permisos para mod
                 Boolean.TRUE.equals(request.getAvailable()),
                 seller.getId()));
         product.setPremiumOnly(Boolean.TRUE.equals(request.getPremiumOnly()));
+        product.setNewProductAlertPending(!product.isAvailable());
 
         // Preparar el ID antes del guardado para no guardar dos veces.
         String productId = new ObjectId().toHexString();
@@ -209,6 +211,7 @@ private static final String NO_PERMISSIONS_MESSAGE = "No tiene permisos para mod
         product.setPremiumDiscount(request.getPremiumDiscount());
         product.setPremiumOnly(Boolean.TRUE.equals(request.getPremiumOnly()));
         product.setAvailable(Boolean.TRUE.equals(request.getAvailable()));
+        boolean firstActivation = consumePendingAnnouncement(product);
         Product saved;
         try {
             saved = productRepository.save(product);
@@ -228,7 +231,7 @@ private static final String NO_PERMISSIONS_MESSAGE = "No tiene permisos para mod
             } catch (RuntimeException cleanup) {
                 /* La imagen antigua puede limpiarse posteriormente. */ }
         }
-        publishChange(before, saved);
+        publishChange(before, saved, firstActivation);
         return saved;
     }
 
@@ -533,15 +536,36 @@ private static final String NO_PERMISSIONS_MESSAGE = "No tiene permisos para mod
         product.setPremiumDiscount(request.getPremiumDiscount());
         product.setPremiumOnly(Boolean.TRUE.equals(request.getPremiumOnly()));
         product.setAvailable(Boolean.TRUE.equals(request.getAvailable()));
+        boolean firstActivation = consumePendingAnnouncement(product);
 
         Product saved = productRepository.save(product);
-        publishChange(before, saved);
+        publishChange(before, saved, firstActivation);
         return saved;
     }
 
-    /** Avisa de que un producto existente se ha guardado, con cómo era antes y cómo es ahora. */
-    private void publishChange(ProductSnapshot before, Product saved) {
+    /**
+     * Si el producto se creó oculto y ahora queda visible, quita la marca de aviso pendiente para
+     * que se anuncie una única vez. Se llama antes de guardar para persistirlo en la misma escritura.
+     */
+    private boolean consumePendingAnnouncement(Product product) {
+        if (!product.isNewProductAlertPending() || !product.isAvailable()) {
+            return false;
+        }
+
+        product.setNewProductAlertPending(false);
+        return true;
+    }
+
+    /**
+     * Avisa de que un producto existente se ha guardado, con cómo era antes y cómo es ahora, y de
+     * que además es nuevo para los clientes si es su primera activación (HU28).
+     */
+    private void publishChange(ProductSnapshot before, Product saved, boolean firstActivation) {
         eventPublisher.publishEvent(new ProductChangedEvent(before, ProductSnapshot.of(saved)));
+
+        if (firstActivation) {
+            publishCreation(saved);
+        }
     }
 
     /** Avisa de que se ha dado de alta un producto nuevo, con sus categorías (HU28). */
@@ -749,9 +773,10 @@ private static final String NO_PERMISSIONS_MESSAGE = "No tiene permisos para mod
 
         ProductSnapshot before = ProductSnapshot.of(product);
         product.setAvailable(available);
+        boolean firstActivation = consumePendingAnnouncement(product);
 
         Product saved = productRepository.save(product);
-        publishChange(before, saved);
+        publishChange(before, saved, firstActivation);
         return toProductResponse(saved);
     }
 

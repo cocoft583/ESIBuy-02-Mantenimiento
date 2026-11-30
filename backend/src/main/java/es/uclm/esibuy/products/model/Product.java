@@ -24,6 +24,9 @@ public class Product {
     private String imageContentType;
     private boolean available;
     private boolean premiumOnly;
+    // Creado oculto y todavía sin anunciar como producto nuevo (HU28). Los guardados antes de
+    // existir este campo lo leen como false y no se anuncian al activarse
+    private boolean newProductAlertPending;
     private String sellerId;
     private Double rating;
     private int reviewCount;
@@ -148,6 +151,14 @@ public class Product {
 
     public void setPremiumOnly(boolean premiumOnly) {
         this.premiumOnly = premiumOnly;
+    }
+
+    public boolean isNewProductAlertPending() {
+        return newProductAlertPending;
+    }
+
+    public void setNewProductAlertPending(boolean newProductAlertPending) {
+        this.newProductAlertPending = newProductAlertPending;
     }
 
     public void setImageUrl(String imageUrl) {
