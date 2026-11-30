@@ -23,7 +23,8 @@ public class PepperedPasswordEncoder implements PasswordEncoder {
 
     public PepperedPasswordEncoder(String pepper) {
         if (pepper == null || pepper.isBlank()) {
-            throw new IllegalArgumentException("Password pepper must not be null or blank");
+                        throw new IllegalArgumentException(
+                    "Falta la clave PASSWORD_PEPPER: defínela como variable de entorno o en backend/.env");
         }
         this.pepper = pepper.getBytes(StandardCharsets.UTF_8);
         this.bcrypt = new BCryptPasswordEncoder();

@@ -20,6 +20,11 @@ class ApplicationPropertiesSecretsTest {
     void aesKeyHasNoDefaultValue() throws IOException {
         assertEquals("${AES_KEY}", loadProperties().getProperty("app.security.aes-key"));
     }
+    
+    @Test
+    void passwordPepperHasNoDefaultValue() throws IOException {
+        assertEquals("${PASSWORD_PEPPER}", loadProperties().getProperty("esibuy.security.password.pepper"));
+    }
 
     @Test
     void unusedJwtSecretIsRemoved() throws IOException {
