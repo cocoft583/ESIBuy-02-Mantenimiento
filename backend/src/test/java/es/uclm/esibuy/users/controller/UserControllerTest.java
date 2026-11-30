@@ -21,6 +21,8 @@ import es.uclm.esibuy.users.service.UserService;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.boot.test.mock.mockito.MockBean;
@@ -223,6 +225,27 @@ class UserControllerTest {
                                 .andExpect(status().isCreated())
                                 .andExpect(jsonPath("$.email").value("ana@example.com"))
                                 .andExpect(jsonPath("$.role").value("CLIENT"));
+        }
+
+        @ParameterizedTest
+        @ValueSource(strings = { "asdasdas", "1234567Z", "123456789", "12345678ZZ", "ABCDEFGHZ", "12345678-Z" })
+        void shouldRejectClientRegistrationWhenNationalIdIsNotEightDigitsAndALetter(String nationalId)
+                        throws Exception {
+
+                mockMvc.perform(post("/api/users/register/client")
+                                .with(csrf())
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content("""
+                                                {"firstName":"Ana","lastName":"García",
+                                                 "email":"ana@example.com","nationalId":"%s",
+                                                 "birthDate":"2002-01-01","password":"Password123!",
+                                                 "repeatedPassword":"Password123!","customerType":"PREMIUM"}
+                                                """.formatted(nationalId)))
+                                .andExpect(status().isBadRequest())
+                                .andExpect(jsonPath("$.errors.nationalId")
+                                                .value("El DNI debe tener 8 números y una letra"));
+
+                verify(userService, never()).registerClient(any(ClientRegistrationRequest.class));
         }
 
         @Test

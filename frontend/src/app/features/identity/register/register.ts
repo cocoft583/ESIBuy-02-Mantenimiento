@@ -151,6 +151,7 @@ export class Register {
 
   createForm(): FormGroup {
     const phonePattern = /^\d{9}$/;
+    const dniPattern = /^\d{8}[A-Za-z]$/;
 
     const strongPasswordPattern =
       /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^A-Za-z0-9])\S+$/;
@@ -188,7 +189,7 @@ export class Register {
           '',
           [
             Validators.required,
-            Validators.maxLength(20)
+            Validators.pattern(dniPattern)
           ]
         ],
 

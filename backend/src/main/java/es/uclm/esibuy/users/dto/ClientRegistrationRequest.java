@@ -6,6 +6,7 @@ import java.time.Period;
 import es.uclm.esibuy.users.model.CustomerType;
 import jakarta.validation.constraints.AssertTrue;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Pattern;
 
 public class ClientRegistrationRequest extends BaseRegistrationRequest {
 
@@ -13,6 +14,12 @@ public class ClientRegistrationRequest extends BaseRegistrationRequest {
     private LocalDate birthDate;
 
     private CustomerType customerType = CustomerType.STANDARD;
+
+    @Override
+    @Pattern(regexp = "^[0-9]{8}[A-Za-z]$", message = "El DNI debe tener 8 números y una letra")
+    public String getNationalId() {
+        return super.getNationalId();
+    }
 
     @AssertTrue(message = "El cliente debe ser mayor de edad")
     public boolean isAdult() {
