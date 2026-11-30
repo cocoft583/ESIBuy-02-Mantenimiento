@@ -1667,3 +1667,28 @@
 .premium-upsell-link:hover {
   color: #92400e;
 }
+
+/* En pantallas táctiles no hay hover: el corazón se ve siempre, abajo a la
+   derecha para no tapar la foto, y un toque en la tarjeta entra al producto
+   tanto en iOS como en Android. */
+@media (hover: none) {
+  .heart-center-button,
+  .product-card:hover .heart-center-button,
+  .product-image-container:hover .heart-center-button,
+  .heart-center-button:hover {
+    top: auto;
+    right: 10px;
+    bottom: 10px;
+    left: auto;
+    width: 40px;
+    height: 40px;
+    transform: none;
+    opacity: 1;
+    pointer-events: auto;
+  }
+
+  .heart-svg {
+    width: 20px;
+    height: 20px;
+  }
+}

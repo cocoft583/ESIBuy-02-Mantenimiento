@@ -11,6 +11,8 @@
 }
 
 .dialog {
+  /* Con el padding dentro del ancho, en el móvil no se sale de la pantalla */
+  box-sizing: border-box;
   width: min(100%, 460px);
   max-height: calc(100vh - 40px);
   overflow-y: auto;
