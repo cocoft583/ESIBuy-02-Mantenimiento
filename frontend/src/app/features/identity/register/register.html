@@ -382,14 +382,14 @@
         <div class="form-group">
 
           <label for="sellerNationalId">
-            DNI / NIF <span class="required">*</span>
+            DNI <span class="required">*</span>
           </label>
 
           <input id="sellerNationalId" type="text" formControlName="nationalId" maxlength="9"
             placeholder="12345678A" autocomplete="off" />
 
           <span class="error" *ngIf="form.get('nationalId')?.touched && form.get('nationalId')?.hasError('required')">
-            El DNI/NIF es obligatorio
+            El DNI es obligatorio
           </span>
 
           <span id="sellerNationalId-error" class="error"
