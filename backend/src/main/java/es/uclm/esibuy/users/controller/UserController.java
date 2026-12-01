@@ -19,6 +19,7 @@ import org.springframework.web.bind.annotation.RestController;
 import es.uclm.esibuy.common.exception.AccountBlockedException;
 import es.uclm.esibuy.common.exception.InvalidCredentialsException;
 import es.uclm.esibuy.common.exception.InvalidOtpException;
+import es.uclm.esibuy.common.exception.OtpExpiredException;
 import es.uclm.esibuy.common.exception.TooManyRequestsException;
 import es.uclm.esibuy.security.AuthenticatedUserPrincipal;
 import es.uclm.esibuy.security.service.EmailOtpService;
@@ -349,14 +350,14 @@ public class UserController {
         HttpSession session = servletRequest.getSession(false);
 
         if (session == null) {
-            throw new InvalidOtpException();
+            throw new OtpExpiredException();
         }
 
         Object pendingUserId = session.getAttribute(
                 PENDING_OTP_USER_ID);
 
         if (!(pendingUserId instanceof String userId)) {
-            throw new InvalidOtpException();
+            throw new OtpExpiredException();
         }
 
         User user = userService.findById(userId);
@@ -375,7 +376,14 @@ public class UserController {
             session.removeAttribute(PENDING_OTP_USER_ID);
             throw new InvalidCredentialsException();
         }
-        emailOtpService.verifyChallenge(userId, request.code());
+
+        try {
+            emailOtpService.verifyChallenge(userId, request.code());
+        } catch (OtpExpiredException exception) {
+            // El paso de verificación caduca con el código (HU06)
+            session.removeAttribute(PENDING_OTP_USER_ID);
+            throw exception;
+        }
 
         // El desafío ya se ha consumido correctamente.
         session.removeAttribute(PENDING_OTP_USER_ID);

@@ -8,6 +8,7 @@ import java.util.Locale;
 
 import es.uclm.esibuy.common.exception.InvalidOtpException;
 import es.uclm.esibuy.common.exception.OtpDeliveryException;
+import es.uclm.esibuy.common.exception.OtpExpiredException;
 import es.uclm.esibuy.security.model.EmailOtpChallenge;
 import es.uclm.esibuy.security.repository.EmailOtpChallengeRepository;
 import es.uclm.esibuy.users.model.User;
@@ -90,13 +91,13 @@ public class EmailOtpService {
         EmailOtpChallenge challenge = repository
                 .findFirstByUserIdAndPurposeAndUsedFalseOrderByExpiresAtDesc(
                         userId, purpose)
-                .orElseThrow(InvalidOtpException::new);
+                .orElseThrow(OtpExpiredException::new);
 
         if (!Instant.now().isBefore(challenge.getExpiresAt())
                 || challenge.getAttempts() >= MAX_ATTEMPTS) {
             challenge.markUsed();
             repository.save(challenge);
-            throw new InvalidOtpException();
+            throw new OtpExpiredException();
         }
 
         if (code == null
@@ -109,7 +110,7 @@ public class EmailOtpService {
             }
 
             repository.save(challenge);
-            throw new InvalidOtpException();
+            throw challenge.isUsed() ? new OtpExpiredException() : new InvalidOtpException();
         }
 
         challenge.markUsed();
