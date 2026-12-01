@@ -95,7 +95,7 @@ describe('TwoFactorSettingsComponent', () => {
 
     const element = fixture.nativeElement as HTMLElement;
     expect(element.querySelector('#reconfigure-two-factor-code')).not.toBeNull();
-    expect(element.textContent).toContain('tu app actual dejará de funcionar');
+    expect(element.textContent).toContain('seguirá funcionando hasta que confirmes la nueva');
   });
 
   it('should not reconfigure without the six digits of the current code', () => {

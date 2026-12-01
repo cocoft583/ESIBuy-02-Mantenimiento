@@ -33,6 +33,8 @@ public class User {
     private AdminProfile adminProfile;
 
     private String totpSecret;
+    // Clave de la app nueva hasta que se confirma; mientras tanto vale la de totpSecret
+    private String pendingTotpSecret;
     private boolean totpEnabled = false;
     private long totpLastUsedStep;
     // Solo el hash BCrypt de cada código: el código en claro se enseña una vez, al generarlo
@@ -176,6 +178,14 @@ public class User {
 
     public void setTotpSecret(String totpSecret) {
         this.totpSecret = totpSecret;
+    }
+
+    public String getPendingTotpSecret() {
+        return pendingTotpSecret;
+    }
+
+    public void setPendingTotpSecret(String pendingTotpSecret) {
+        this.pendingTotpSecret = pendingTotpSecret;
     }
 
     public boolean isTotpEnabled() {
