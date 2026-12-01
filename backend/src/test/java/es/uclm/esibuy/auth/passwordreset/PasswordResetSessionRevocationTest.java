@@ -154,6 +154,7 @@ class PasswordResetSessionRevocationTest {
 
         // Desde otro navegador, sin sesión: el enlace del correo no requiere estar autenticado
         mockMvc.perform(post("/api/auth/password-reset/confirm")
+                        .with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {"token":"%s","newPassword":"NuevaClave123!#"}
