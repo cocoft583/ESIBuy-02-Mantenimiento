@@ -122,6 +122,40 @@ describe('Register', () => {
         expect(input.getAttribute('maxlength')).toBe('9');
     });
 
+    it.each(['asdasdas', '1234567Z', '123456789', '12345678ZZ', 'ABCDEFGHZ', '12345678-Z'])(
+        'no registra al vendedor si el DNI "%s" no tiene 8 números y una letra',
+        (nationalId) => {
+            fixture.nativeElement.querySelectorAll('.role-selector button')[1].click();
+            fixture.detectChanges();
+            component.form.setValue({
+                firstName: 'Celia',
+                lastName: 'López',
+                defaultCategory: 'Tecnología',
+                businessName: 'Comercial AC',
+                nationalId,
+                email: 'celia@example.com',
+                phone: '232313412',
+                password: 'Password123!',
+                repeatedPassword: 'Password123!',
+            });
+
+            component.onSubmit();
+            fixture.detectChanges();
+
+            expect(registerSeller).not.toHaveBeenCalled();
+            expect(fixture.nativeElement.querySelector('#sellerNationalId-error')?.textContent)
+                .toContain('El DNI debe tener 8 números y una letra');
+        },
+    );
+
+    it('limita el DNI del vendedor a 9 caracteres en el campo', () => {
+        fixture.nativeElement.querySelectorAll('.role-selector button')[1].click();
+        fixture.detectChanges();
+        const input = fixture.nativeElement.querySelector('#sellerNationalId') as HTMLInputElement;
+
+        expect(input.getAttribute('maxlength')).toBe('9');
+    });
+
     it('places the Other category last in the seller registration options', async () => {
         getCategories.mockReturnValue(of([
             { id: 'other', name: 'Otros' },
@@ -185,7 +219,7 @@ describe('Register', () => {
             lastName: 'n',
             defaultCategory: 'Tecnología',
             businessName: 'c',
-            nationalId: '128391023h',
+            nationalId: '12839102H',
             email: 'c@c.com',
             phone: '232313412',
             password: 'Password123!',
@@ -210,7 +244,7 @@ describe('Register', () => {
             lastName: 'López',
             defaultCategory: 'Tecnología',
             businessName: 'Comercial AC',
-            nationalId: '128391023h',
+            nationalId: '12839102H',
             email: 'celia@example.com',
             phone: '232313412',
             password: 'Password123!',
@@ -240,7 +274,7 @@ describe('Register', () => {
             lastName: 'López',
             defaultCategory: 'Tecnología',
             businessName: 'Comercial AC',
-            nationalId: '128391023h',
+            nationalId: '12839102H',
             email: 'celia@example.com',
             phone: '232313412',
             password: 'Password123!',
@@ -310,7 +344,7 @@ describe('Register', () => {
             lastName: 'López',
             defaultCategory: 'Tecnología',
             businessName: 'Comercial AC',
-            nationalId: '128391023h',
+            nationalId: '12839102H',
             email: 'celia@example.com',
             phone: '232313412',
             password: 'Password123!',
@@ -345,7 +379,7 @@ describe('Register', () => {
             lastName: 'López',
             defaultCategory: 'Tecnología',
             businessName: 'Comercial AC',
-            nationalId: '128391023h',
+            nationalId: '12839102H',
             email: 'celia@example.com',
             phone: '232313412',
             password: 'Password123!',

@@ -273,6 +273,27 @@ class UserControllerTest {
                                 .andExpect(jsonPath("$.role").value("SELLER"));
         }
 
+        @ParameterizedTest
+        @ValueSource(strings = { "asdasdas", "1234567Z", "123456789", "12345678ZZ", "ABCDEFGHZ", "12345678-Z" })
+        void shouldRejectSellerRegistrationWhenNationalIdIsNotEightDigitsAndALetter(String nationalId)
+                        throws Exception {
+
+                mockMvc.perform(post("/api/users/register/seller")
+                                .with(csrf())
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content("""
+                                                {"firstName":"Carlos","lastName":"López",
+                                                 "email":"carlos@example.com","nationalId":"%s",
+                                                 "businessName":"Carlos Tech","defaultCategory":"Informatica",
+                                                 "password":"Password123!","repeatedPassword":"Password123!"}
+                                                """.formatted(nationalId)))
+                                .andExpect(status().isBadRequest())
+                                .andExpect(jsonPath("$.errors.nationalId")
+                                                .value("El DNI debe tener 8 números y una letra"));
+
+                verify(userService, never()).registerSeller(any(SellerRegistrationRequest.class));
+        }
+
         @Test
         void shouldPreserveEmailValidationMessagesOnAdminAndRegistrationRequests()
                         throws Exception {
