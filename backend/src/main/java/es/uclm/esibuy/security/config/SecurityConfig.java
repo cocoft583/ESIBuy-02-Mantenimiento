@@ -98,15 +98,12 @@ public class SecurityConfig {
 
                         return http
                                         .cors(Customizer.withDefaults())
+                                        // Sin excepciones: login, OTP, registro y restablecer contraseña
+                                        // también piden el token, que el frontend saca de GET /api/auth/csrf
                                         .csrf(csrf -> csrf
                                                         .csrfTokenRepository(csrfTokenRepository)
                                                         .csrfTokenRequestHandler(
-                                                                        new CsrfTokenRequestAttributeHandler())
-                                                        .ignoringRequestMatchers(
-                                                                        "/api/users/login",
-                                                                        "/api/users/login/**",
-                                                                        "/api/users/register/**",
-                                                                        "/api/auth/password-reset/**"))
+                                                                        new CsrfTokenRequestAttributeHandler()))
                                         .securityContext(context -> context
                                                         .securityContextRepository(securityContextRepository))
                                         .sessionManagement(session -> session
@@ -124,7 +121,7 @@ public class SecurityConfig {
                                                                                         "No tiene permisos para realizar esta acción")))
                                         .authorizeHttpRequests(auth -> auth
                                                         .requestMatchers(HttpMethod.GET, "/api/categories",
-                                                                        "/api/categorias")
+                                                                        "/api/categorias", "/api/auth/csrf")
                                                         .permitAll()
                                                         .requestMatchers(
                                                                         "/", "/api/users/register/**",
