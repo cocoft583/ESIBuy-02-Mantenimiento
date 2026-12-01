@@ -48,7 +48,7 @@ const STORAGE_PREFIX = 'esibuy-alerts-notified-';
 /**
  * Notificación en el móvil cuando el cliente tiene alertas nuevas (HU30, RF-MOV-05).
  * Es local: la app avisa cuando sube el contador de alertas sin leer (T29.2), que se consulta
- * al abrirla, al volver a ella, al cambiar de página y cada minuto mientras está abierta.
+ * al abrirla, al volver a ella, al cambiar de página y cada 5 segundos mientras está abierta.
  * Con la app cerrada no llega nada (eso necesitaría push con Firebase). Solo funciona dentro
  * de la app; en el navegador no hace nada.
  */

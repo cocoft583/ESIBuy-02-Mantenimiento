@@ -4,6 +4,7 @@ import { DestroyRef, Injectable, PLATFORM_ID, inject, signal } from '@angular/co
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router } from '@angular/router';
 import { EMPTY, Observable, Subject, catchError, filter, fromEvent, map, merge, of, switchMap, tap, timer } from 'rxjs';
+import { AppPlatform } from './app-platform';
 import { AuthService } from './auth.service';
 
 /** Motivo de la alerta: bajada de precio o vuelta a estar disponible (HU27) y producto nuevo (HU28). */
@@ -21,13 +22,15 @@ export interface CustomerAlert {
 
 /** Cada cuánto se vuelve a pedir el número de alertas sin leer mientras la página está a la vista. */
 export const UNREAD_POLL_INTERVAL_MS = 60_000;
+/** En la app se pregunta más a menudo, para que la notificación de una alerta nueva llegue antes (HU30). */
+export const APP_UNREAD_POLL_INTERVAL_MS = 5_000;
 
 const API = '/api/customer/alerts';
 
 /**
  * Bandeja de alertas del cliente (HU29). Además de las operaciones de la bandeja, mantiene
  * el número de alertas sin leer que enseña la campana: se pide al empezar, al cambiar de
- * página y cada minuto, solo si hay un cliente con sesión y la pestaña está a la vista.
+ * página y cada minuto (cada 5 segundos en la app), solo si hay un cliente con sesión y la pestaña está a la vista.
  */
 @Injectable({ providedIn: 'root' })
 export class AlertsService {
@@ -37,6 +40,7 @@ export class AlertsService {
   private readonly document = inject(DOCUMENT);
   private readonly destroyRef = inject(DestroyRef);
   private readonly isBrowser = isPlatformBrowser(inject(PLATFORM_ID));
+  private readonly platform = inject(AppPlatform);
 
   private readonly unreadCountSignal = signal(0);
   private readonly countUpdates = new Subject<number>();
@@ -80,7 +84,8 @@ export class AlertsService {
     const navigations = this.router.events.pipe(filter((event) => event instanceof NavigationEnd));
     const backToTab = fromEvent(this.document, 'visibilitychange').pipe(filter(() => this.isVisible()));
 
-    merge(timer(0, UNREAD_POLL_INTERVAL_MS).pipe(filter(() => this.isVisible())), navigations, backToTab)
+    const interval = this.platform.isNativeApp() ? APP_UNREAD_POLL_INTERVAL_MS : UNREAD_POLL_INTERVAL_MS;
+    merge(timer(0, interval).pipe(filter(() => this.isVisible())), navigations, backToTab)
       .pipe(
         switchMap(() => this.fetchUnreadCount()),
         takeUntilDestroyed(this.destroyRef),
