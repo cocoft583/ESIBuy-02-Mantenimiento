@@ -30,6 +30,11 @@ export class App {
     // Los estilos propios de la app (barra inferior, notch, campos a 16 px) cuelgan de esta clase
     if (inject(AppPlatform).isNativeApp()) {
       document.documentElement.classList.add('native-app');
+      // Sin zoom, como una app nativa: el doble toque de iOS no hace caso del touch-action en todas las pantallas
+      const viewport = document.querySelector<HTMLMetaElement>('meta[name="viewport"]');
+      if (viewport && !viewport.content.includes('user-scalable')) {
+        viewport.content = `${viewport.content}, maximum-scale=1, user-scalable=no`;
+      }
       // Aviso en el móvil cuando el cliente tiene alertas nuevas (HU30, T30.6)
       inject(AlertNotifications).start();
       // Botón atrás de Android: vuelve a la página anterior en lugar de cerrar la app
