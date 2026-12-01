@@ -528,7 +528,13 @@ public class UserController {
                             "La verificación por correo ya está desactivada."));
         }
 
-        emailOtpService.verifyDisableChallenge(user.getId(), request.code());
+        try {
+            emailOtpService.verifyDisableChallenge(user.getId(), request.code());
+        } catch (InvalidOtpException exception) {
+            // 400 y no 401: la sesión sigue siendo válida, solo falla el código
+            return ResponseEntity.badRequest()
+                    .body(Map.of(MESSAGE_KEY, "El código de verificación no es válido o ha caducado"));
+        }
 
         user.setEmailOtpEnabled(false);
         userService.save(user);

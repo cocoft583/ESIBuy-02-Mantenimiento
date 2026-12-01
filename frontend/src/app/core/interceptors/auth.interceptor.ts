@@ -8,6 +8,7 @@ import { apiBaseUrl } from '../utils/api-url';
 
 const SESSION_ENDPOINTS = new Set([
   '/api/users/login',
+  '/api/users/login/verify-otp',
   '/api/users/me',
   '/api/users/logout',
 ]);

@@ -8,6 +8,7 @@ import { finalize } from 'rxjs';
 import { AuthService, AuthenticatedUser, UserRole } from '../../../core/services/auth.service';
 
 const ACCOUNT_PENDING_CODE = 'ACCOUNT_PENDING';
+const OTP_EXPIRED_CODE = 'OTP_EXPIRED';
 
 @Component({
   selector: 'app-login',
@@ -165,6 +166,11 @@ export class Login implements OnDestroy {
           return;
         }
 
+        // El paso de verificación caduca con el código (HU06): hay que volver a empezar
+        if (error instanceof HttpErrorResponse && error.error?.code === OTP_EXPIRED_CODE) {
+          this.cancel2FA();
+        }
+
         if (error instanceof HttpErrorResponse && error.status === 429) {
           const retryAfterSeconds = this.getRetryAfterSeconds(error);
           if (retryAfterSeconds !== null) {
@@ -183,6 +189,7 @@ export class Login implements OnDestroy {
     this.requires2FA = false;
     this.requires3FA = false;
     this.successMessage = null;
+    this.serverError = null;
     this.loginForm.get('totpCode')?.setValue('');
     this.loginForm.get('totpCode')?.clearValidators();
     this.loginForm.get('totpCode')?.updateValueAndValidity();
