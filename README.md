@@ -59,10 +59,9 @@ esibuy/
 
 ### 1. Configuración de Variables de Entorno (Backend)
 
-No subas credenciales reales al repositorio. Crea un archivo `application-local.properties` en `esibuy-backend/src/main/resources/` (ignorado por Git) o exporta la variable en tu entorno local:
+No subas credenciales reales al repositorio. Copia `backend/.env.example` como `backend/.env` (ignorado por Git) y rellénalo, o exporta esas variables en tu entorno local.
 
-spring.data.mongodb.uri=${MONGO_URI:mongodb+srv://:@cluster.mongodb.net/esibuy}
-security.pepper=${SECURITY_PEPPER:ClaveSecretaGlobalPepper123!}
+`PASSWORD_PEPPER` y `AES_KEY` no tienen valor por defecto: si falta alguna, el backend no arranca y el error dice cuál.
 
 ### 2. Ejecución del Backend (Spring Boot)
 
