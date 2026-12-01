@@ -17,7 +17,9 @@ import static org.mockito.Mockito.when;
 import java.time.Instant;
 import java.util.Optional;
 
+import es.uclm.esibuy.common.exception.InvalidOtpException;
 import es.uclm.esibuy.common.exception.OtpDeliveryException;
+import es.uclm.esibuy.common.exception.OtpExpiredException;
 import es.uclm.esibuy.security.model.EmailOtpChallenge;
 import es.uclm.esibuy.security.repository.EmailOtpChallengeRepository;
 import es.uclm.esibuy.users.model.User;
@@ -181,7 +183,7 @@ class EmailOtpServiceTest {
                                 "user-1", "LOGIN")).thenReturn(Optional.empty());
 
                 assertThrows(
-                                RuntimeException.class,
+                                OtpExpiredException.class,
                                 () -> service.verifyChallenge("user-1", "123456"));
 
                 verify(repository, never()).save(any(EmailOtpChallenge.class));
@@ -199,7 +201,7 @@ class EmailOtpServiceTest {
                                 "user-1", "LOGIN")).thenReturn(Optional.of(challenge));
 
                 assertThrows(
-                                RuntimeException.class,
+                                OtpExpiredException.class,
                                 () -> service.verifyChallenge("user-1", "123456"));
 
                 assertTrue(challenge.isUsed());
@@ -219,7 +221,7 @@ class EmailOtpServiceTest {
                                 "user-1", "LOGIN")).thenReturn(Optional.of(challenge));
 
                 assertThrows(
-                                RuntimeException.class,
+                                OtpExpiredException.class,
                                 () -> service.verifyChallenge("user-1", "123456"));
 
                 assertTrue(challenge.isUsed());
@@ -268,9 +270,10 @@ class EmailOtpServiceTest {
                                 "user-1", "LOGIN")).thenReturn(Optional.of(challenge));
                 when(passwordEncoder.matches("123456", "hashed-code")).thenReturn(false);
 
-                assertThrows(
-                                RuntimeException.class,
+                RuntimeException rejected = assertThrows(
+                                InvalidOtpException.class,
                                 () -> service.verifyChallenge("user-1", "123456"));
+                assertFalse(rejected instanceof OtpExpiredException);
 
                 assertEquals(1, challenge.getAttempts());
                 assertFalse(challenge.isUsed());
@@ -290,7 +293,7 @@ class EmailOtpServiceTest {
                 when(passwordEncoder.matches("123456", "hashed-code")).thenReturn(false);
 
                 assertThrows(
-                                RuntimeException.class,
+                                OtpExpiredException.class,
                                 () -> service.verifyChallenge("user-1", "123456"));
 
                 assertEquals(5, challenge.getAttempts());
