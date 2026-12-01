@@ -17,7 +17,6 @@ import org.springframework.test.web.servlet.MockMvc;
 
 import static org.mockito.Mockito.when;
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -49,7 +48,7 @@ class CategoryControllerTest {
 
         Cookie csrfCookie = result.getResponse().getCookie("XSRF-TOKEN");
         assertNotNull(csrfCookie);
-        assertFalse(csrfCookie.isHttpOnly());
+        assertTrue(csrfCookie.isHttpOnly());
         assertTrue(result.getResponse().getHeader("Set-Cookie").contains("Secure"));
         assertEquals("None", csrfCookie.getAttribute("SameSite"));
         assertEquals("true", environment.getProperty("server.servlet.session.cookie.http-only"));
