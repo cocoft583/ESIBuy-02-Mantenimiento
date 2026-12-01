@@ -5,6 +5,7 @@ import { Router } from '@angular/router';
 import { vi } from 'vitest';
 import { authInterceptor } from './auth.interceptor';
 import { AuthService } from '../services/auth.service';
+import { SessionNoticeService } from '../services/session-notice.service';
 import { environment } from '../../../environments/environment';
 
 describe('authInterceptor', () => {
@@ -79,6 +80,51 @@ describe('authInterceptor', () => {
     expect(navigate).toHaveBeenCalledWith(['/'], {
       queryParams: { revoked: 'true' },
     });
+  });
+
+  it('shows why the session was closed', () => {
+    http.get('/api/cart').subscribe({ error: () => undefined });
+
+    httpTesting.expectOne('/api/cart').flush(
+      { success: false, code: 'SESSION_REVOKED', reason: 'BLOCKED' },
+      { status: 401, statusText: 'Unauthorized' },
+    );
+
+    expect(TestBed.inject(SessionNoticeService).notice()).toContain('bloqueada');
+  });
+
+  it('shows why the session was closed on reload, without redirecting', () => {
+    http.get('/api/users/me').subscribe({ error: () => undefined });
+
+    httpTesting.expectOne('/api/users/me').flush(
+      { success: false, code: 'SESSION_REVOKED', reason: 'DELETED' },
+      { status: 401, statusText: 'Unauthorized' },
+    );
+
+    expect(TestBed.inject(SessionNoticeService).notice()).toContain('eliminada');
+    expect(navigate).not.toHaveBeenCalled();
+  });
+
+  it('keeps the reason when the other pending requests fail without a session', () => {
+    http.get('/api/cart').subscribe({ error: () => undefined });
+    http.get('/api/wishlist').subscribe({ error: () => undefined });
+
+    httpTesting.expectOne('/api/cart').flush(
+      { success: false, code: 'SESSION_REVOKED', reason: 'DEACTIVATED' },
+      { status: 401, statusText: 'Unauthorized' },
+    );
+    httpTesting.expectOne('/api/wishlist').flush({}, { status: 401, statusText: 'Unauthorized' });
+
+    expect(TestBed.inject(SessionNoticeService).notice()).toContain('desactivada');
+    expect(navigate).toHaveBeenLastCalledWith(['/'], { queryParams: { revoked: 'true' } });
+  });
+
+  it('does not show the notice when the session just expires', () => {
+    http.get('/api/cart').subscribe({ error: () => undefined });
+
+    httpTesting.expectOne('/api/cart').flush({}, { status: 401, statusText: 'Unauthorized' });
+
+    expect(TestBed.inject(SessionNoticeService).notice()).toBeNull();
   });
 
   describe('URL de la API', () => {

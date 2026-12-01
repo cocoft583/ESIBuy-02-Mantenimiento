@@ -7,11 +7,13 @@ import { AppPlatform } from './core/services/app-platform';
 import { AuthService } from './core/services/auth.service';
 import { CartService } from './core/services/cart.service';
 import { NetworkStatus } from './core/services/network-status';
+import { SessionNoticeService } from './core/services/session-notice.service';
 import { OfflineBanner } from './shared/offline-banner/offline-banner';
+import { SessionNotice } from './shared/session-notice/session-notice';
 import { WishlistSelectModalComponent } from './shared/wishlist-select-modal/wishlist-select-modal';
 
 @Component({
-  imports: [OfflineBanner, RouterLink, RouterOutlet, WishlistSelectModalComponent],
+  imports: [OfflineBanner, RouterLink, RouterOutlet, SessionNotice, WishlistSelectModalComponent],
   standalone: true,
   selector: 'app-root',
   styleUrl: './app.css',
@@ -21,6 +23,7 @@ export class App {
   readonly authService = inject(AuthService);
   readonly cartService = inject(CartService);
   private readonly router = inject(Router);
+  private readonly sessionNotice = inject(SessionNoticeService);
   readonly logoutError = signal<string | null>(null);
   readonly profileMenuOpen = signal(false);
 
@@ -35,6 +38,13 @@ export class App {
       // Botón atrás de Android: vuelve a la página anterior en lugar de cerrar la app
       inject(BackButton).start();
     }
+
+    // Al volver a entrar, el aviso de la sesión anterior ya no tiene sentido
+    effect(() => {
+      if (this.authService.currentUser()) {
+        this.sessionNotice.clear();
+      }
+    });
 
     effect(() => {
       if (this.authService.currentUser()?.role === 'CLIENT') {
