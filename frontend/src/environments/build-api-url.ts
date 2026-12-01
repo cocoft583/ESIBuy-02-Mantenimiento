@@ -17,5 +17,9 @@ export function resolveBuildApiUrl(value: unknown, fallback: string): string {
   if (!/^https?:\/\/[^/\s]+/i.test(url)) {
     throw new Error(`ESIBUY_API_URL tiene que ser una URL http o https: "${url}"`);
   }
-  return url.replace(/\/+$/, '');
+  let end = url.length;
+  while (url[end - 1] === '/') {
+    end--;
+  }
+  return url.slice(0, end);
 }

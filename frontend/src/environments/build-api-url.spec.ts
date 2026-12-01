@@ -12,6 +12,12 @@ describe('resolveBuildApiUrl', () => {
     expect(resolveBuildApiUrl('  https://abc.trycloudflare.com/ ', FALLBACK)).toBe('https://abc.trycloudflare.com');
   });
 
+  it('removes every trailing slash and keeps the ones inside the path', () => {
+    expect(resolveBuildApiUrl('https://abc.trycloudflare.com/api//v1///', FALLBACK)).toBe(
+      'https://abc.trycloudflare.com/api//v1',
+    );
+  });
+
   it('falls back to the default server when no URL was given', () => {
     expect(resolveBuildApiUrl(undefined, FALLBACK)).toBe(FALLBACK);
     expect(resolveBuildApiUrl('', FALLBACK)).toBe(FALLBACK);
