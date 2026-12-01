@@ -16,6 +16,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import es.uclm.esibuy.common.exception.AccountBlockedException;
 import es.uclm.esibuy.common.exception.InvalidCredentialsException;
 import es.uclm.esibuy.common.exception.InvalidOtpException;
 import es.uclm.esibuy.common.exception.TooManyRequestsException;
@@ -365,7 +366,12 @@ public class UserController {
             throw new InvalidOtpException();
         }
 
-        if (!user.isActive() || user.isBlocked()) {
+        if (user.isBlocked()) {
+            session.removeAttribute(PENDING_OTP_USER_ID);
+            throw new AccountBlockedException();
+        }
+
+        if (!user.isActive()) {
             session.removeAttribute(PENDING_OTP_USER_ID);
             throw new InvalidCredentialsException();
         }

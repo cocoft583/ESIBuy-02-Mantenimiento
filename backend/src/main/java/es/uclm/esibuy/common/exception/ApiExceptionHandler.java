@@ -280,6 +280,15 @@ public class ApiExceptionHandler {
                                 CORRELATION_ID, correlationId(request)));
         }
 
+        @ExceptionHandler(AccountBlockedException.class)
+        public ResponseEntity<Map<String, String>> handleAccountBlocked(AccountBlockedException exception,
+                        HttpServletRequest request) {
+                return ResponseEntity.status(HttpStatus.FORBIDDEN).body(Map.of(
+                                MESSAGE, exception.getMessage(),
+                                "code", AccountBlockedException.CODE,
+                                CORRELATION_ID, correlationId(request)));
+        }
+
         @ExceptionHandler(TooManyRequestsException.class)
         public ResponseEntity<Map<String, String>> handleTooManyRequests(TooManyRequestsException exception,
                         HttpServletRequest request) {

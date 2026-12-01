@@ -2,6 +2,7 @@ package es.uclm.esibuy.users.service;
 
 import java.time.LocalDate;
 
+import es.uclm.esibuy.common.exception.AccountBlockedException;
 import es.uclm.esibuy.common.exception.AccountPendingException;
 import es.uclm.esibuy.common.exception.DuplicateUserException;
 import es.uclm.esibuy.common.exception.InvalidCredentialsException;
@@ -432,14 +433,18 @@ class UserServiceTest {
                 request.setPassword("Password123!");
 
                 User seller = new User("seller@example.com", "Carlos", "Lopez", UserRole.SELLER);
-                seller.setActive(true);
+                // AdminService.blockUser también desactiva: el bloqueo manda sobre la cuenta pendiente
+                seller.setActive(false);
                 seller.setBlocked(true);
                 seller.setPasswordHash("hashed-pwd");
 
                 when(userRepository.findByEmailIgnoreCase("seller@example.com"))
                                 .thenReturn(java.util.Optional.of(seller));
+                when(passwordEncoder.matches("Password123!", "hashed-pwd")).thenReturn(true);
 
-                assertThrows(InvalidCredentialsException.class, () -> userService.login(request));
+                assertThrows(AccountBlockedException.class, () -> userService.login(request));
+
+                verify(userRepository, never()).save(any(User.class));
         }
 
         @Test
@@ -494,9 +499,9 @@ class UserServiceTest {
                 user.setPasswordHash("hash");
                 when(userRepository.findByEmailIgnoreCase("blocked@example.com"))
                                 .thenReturn(java.util.Optional.of(user));
+                when(passwordEncoder.matches("Password123!", "hash")).thenReturn(true);
 
-                assertThrows(InvalidCredentialsException.class, () -> userService.login(request));
-                org.mockito.Mockito.verify(passwordEncoder, org.mockito.Mockito.never()).matches(any(), any());
+                assertThrows(AccountBlockedException.class, () -> userService.login(request));
         }
 
         @Test

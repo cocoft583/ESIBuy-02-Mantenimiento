@@ -87,7 +87,21 @@ class SessionRevocationFilterTest {
 
         filter.doFilter(request, response, chain);
 
-        assertRevoked();
+        assertRevoked("BLOCKED");
+    }
+
+    @Test
+    void reportsBlockedWhenUserIsBlockedAndInactive() throws Exception {
+        authenticateAs(UserRole.CLIENT);
+        User user = user(UserRole.CLIENT);
+        user.setActive(false);
+        user.setBlocked(true);
+        user.revokeSessions();
+        when(userRepository.findById(USER_ID)).thenReturn(Optional.of(user));
+
+        filter.doFilter(request, response, chain);
+
+        assertRevoked("BLOCKED");
     }
 
     @Test
@@ -99,7 +113,7 @@ class SessionRevocationFilterTest {
 
         filter.doFilter(request, response, chain);
 
-        assertRevoked();
+        assertRevoked("DEACTIVATED");
     }
 
     @Test
@@ -109,7 +123,7 @@ class SessionRevocationFilterTest {
 
         filter.doFilter(request, response, chain);
 
-        assertRevoked();
+        assertRevoked("DELETED");
     }
 
     @Test
@@ -119,7 +133,7 @@ class SessionRevocationFilterTest {
 
         filter.doFilter(request, response, chain);
 
-        assertRevoked();
+        assertRevoked("OTHER");
     }
 
     @Test
@@ -131,13 +145,14 @@ class SessionRevocationFilterTest {
 
         filter.doFilter(request, response, chain);
 
-        assertRevoked();
+        assertRevoked("OTHER");
     }
 
-    private void assertRevoked() throws Exception {
+    private void assertRevoked(String reason) throws Exception {
         assertNull(chain.getRequest());
         assertEquals(401, response.getStatus());
         assertTrue(response.getContentAsString().contains("\"code\":\"SESSION_REVOKED\""));
+        assertTrue(response.getContentAsString().contains("\"reason\":\"" + reason + "\""));
         assertTrue(session.isInvalid());
         assertNull(SecurityContextHolder.getContext().getAuthentication());
     }

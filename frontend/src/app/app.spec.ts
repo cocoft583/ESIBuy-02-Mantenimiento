@@ -8,6 +8,7 @@ import { CartService } from './core/services/cart.service';
 import { AppPlatform } from './core/services/app-platform';
 import { AlertNotifications } from './core/services/alert-notifications';
 import { BackButton } from './core/services/back-button';
+import { SessionNoticeService } from './core/services/session-notice.service';
 
 describe('App', () => {
   let currentUser: WritableSignal<AuthenticatedUser | null>;
@@ -64,6 +65,19 @@ describe('App', () => {
     expect(headerBrand?.textContent).toContain('Buy');
     expect(cartLink?.getAttribute('href')).toBe('/client/cart');
     expect(cartLink?.textContent).toContain('3');
+  });
+
+  it('should keep the closed-session notice until the user logs in again', () => {
+    const fixture = TestBed.createComponent(App);
+    TestBed.inject(SessionNoticeService).show('BLOCKED');
+    fixture.detectChanges();
+    const element = fixture.nativeElement as HTMLElement;
+    expect(element.querySelector('.session-notice')?.textContent).toContain('bloqueada');
+
+    currentUser.set({ id: 'user-1', email: 'user@example.com', role: 'CLIENT', active: true });
+    fixture.detectChanges();
+    fixture.detectChanges();
+    expect(element.querySelector('.session-notice')).toBeNull();
   });
 
   it('should render the router outlet', async () => {

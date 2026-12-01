@@ -12,6 +12,7 @@ import es.uclm.esibuy.cart.model.Cart;
 import es.uclm.esibuy.cart.repository.CartRepository;
 import es.uclm.esibuy.common.exception.BusinessRuleException;
 import es.uclm.esibuy.configuration.service.GeneralConfigurationService;
+import es.uclm.esibuy.common.exception.AccountBlockedException;
 import es.uclm.esibuy.common.exception.AccountPendingException;
 import es.uclm.esibuy.common.exception.DuplicateUserException;
 import es.uclm.esibuy.common.exception.InvalidCredentialsException;
@@ -180,12 +181,17 @@ public class UserService {
     public User login(LoginRequest request) {
         String email = request.getEmail().trim().toLowerCase(Locale.ROOT);
         User user = userRepository.findByEmailIgnoreCase(email)
-                .filter(candidate -> !candidate.isBlocked()
-                        && candidate.getPasswordHash() != null)
+                .filter(candidate -> candidate.getPasswordHash() != null)
                 .orElseThrow(InvalidCredentialsException::new);
 
         if (!passwordEncoder.matches(request.getPassword(), user.getPasswordHash())) {
             throw new InvalidCredentialsException();
+        }
+
+        // Solo con la contraseña correcta se dice que está bloqueada. Va antes que la cuenta
+        // pendiente porque bloquear también la desactiva
+        if (user.isBlocked()) {
+            throw new AccountBlockedException();
         }
 
         // Con la contraseña correcta, una cuenta inactiva espera la aprobación de un administrador
