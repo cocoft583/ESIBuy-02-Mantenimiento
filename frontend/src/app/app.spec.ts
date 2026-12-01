@@ -248,7 +248,20 @@ describe('App', () => {
   });
 
   describe('estilos exclusivos de la app móvil', () => {
-    afterEach(() => document.documentElement.classList.remove('native-app'));
+    const WEB_VIEWPORT = 'width=device-width, initial-scale=1, viewport-fit=cover';
+    let viewport: HTMLMetaElement;
+
+    beforeEach(() => {
+      viewport = document.createElement('meta');
+      viewport.name = 'viewport';
+      viewport.content = WEB_VIEWPORT;
+      document.head.appendChild(viewport);
+    });
+
+    afterEach(() => {
+      document.documentElement.classList.remove('native-app');
+      viewport.remove();
+    });
 
     it('marca el documento con native-app cuando corre dentro de la app', () => {
       TestBed.overrideProvider(AppPlatform, { useValue: { isNativeApp: () => true } });
@@ -268,6 +281,22 @@ describe('App', () => {
       expect(document.documentElement.classList).not.toContain('native-app');
       expect(startAlertNotifications).not.toHaveBeenCalled();
       expect(startBackButton).not.toHaveBeenCalled();
+    });
+
+    it('en la app la página no se amplía con un doble toque', () => {
+      TestBed.overrideProvider(AppPlatform, { useValue: { isNativeApp: () => true } });
+
+      TestBed.createComponent(App);
+
+      expect(viewport.content).toBe(`${WEB_VIEWPORT}, maximum-scale=1, user-scalable=no`);
+    });
+
+    it('en el navegador la página se sigue pudiendo ampliar', () => {
+      TestBed.overrideProvider(AppPlatform, { useValue: { isNativeApp: () => false } });
+
+      TestBed.createComponent(App);
+
+      expect(viewport.content).toBe(WEB_VIEWPORT);
     });
   });
 });
