@@ -3,7 +3,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
 import { vi } from 'vitest';
-import { authInterceptor } from './auth.interceptor';
+import { authInterceptor, resetCsrfToken } from './auth.interceptor';
 import { AuthService } from '../services/auth.service';
 import { SessionNoticeService } from '../services/session-notice.service';
 import { environment } from '../../../environments/environment';
@@ -27,7 +27,14 @@ describe('authInterceptor', () => {
     });
     http = TestBed.inject(HttpClient);
     httpTesting = TestBed.inject(HttpTestingController);
+    resetCsrfToken();
   });
+
+  function flushCsrfToken(token = 'csrf-token', url = '/api/auth/csrf'): void {
+    const csrfRequest = httpTesting.expectOne(url);
+    expect(csrfRequest.request.method).toBe('GET');
+    csrfRequest.flush(null, { status: 204, statusText: 'No Content', headers: { 'X-CSRF-TOKEN': token } });
+  }
 
   afterEach(() => httpTesting.verify());
 
@@ -47,6 +54,7 @@ describe('authInterceptor', () => {
 
   it('does not redirect for login, session lookup, or logout responses', () => {
     http.post('/api/users/login', {}).subscribe({ error: () => undefined });
+    flushCsrfToken();
     httpTesting.expectOne('/api/users/login').flush({}, {
       status: 401,
       statusText: 'Unauthorized',
@@ -127,6 +135,53 @@ describe('authInterceptor', () => {
     expect(TestBed.inject(SessionNoticeService).notice()).toBeNull();
   });
 
+  describe('token CSRF', () => {
+    it('pide el token antes del primer POST y lo manda en la cabecera', () => {
+      http.post('/api/users/login', { email: 'ana@example.com' }).subscribe();
+
+      flushCsrfToken('token-inicial');
+      const login = httpTesting.expectOne('/api/users/login');
+      expect(login.request.headers.get('X-XSRF-TOKEN')).toBe('token-inicial');
+      login.flush({});
+    });
+
+    it('reutiliza el token en las siguientes peticiones sin volver a pedirlo', () => {
+      http.post('/api/users/register/client', {}).subscribe();
+      flushCsrfToken('token-inicial');
+      httpTesting.expectOne('/api/users/register/client').flush({});
+
+      http.post('/api/auth/password-reset/request', {}).subscribe();
+
+      httpTesting.expectNone('/api/auth/csrf');
+      const reset = httpTesting.expectOne('/api/auth/password-reset/request');
+      expect(reset.request.headers.get('X-XSRF-TOKEN')).toBe('token-inicial');
+      reset.flush({});
+    });
+
+    it('no pide el token para las peticiones GET', () => {
+      http.get('/api/products').subscribe();
+
+      httpTesting.expectNone('/api/auth/csrf');
+      httpTesting.expectOne('/api/products').flush([]);
+    });
+
+    it('guarda el token que llega en una respuesta de error', () => {
+      http.get('/api/users/me').subscribe({ error: () => undefined });
+      httpTesting.expectOne('/api/users/me').flush({}, {
+        status: 401,
+        statusText: 'Unauthorized',
+        headers: { 'X-CSRF-TOKEN': 'token-del-401' },
+      });
+
+      http.post('/api/users/login', {}).subscribe();
+
+      httpTesting.expectNone('/api/auth/csrf');
+      const login = httpTesting.expectOne('/api/users/login');
+      expect(login.request.headers.get('X-XSRF-TOKEN')).toBe('token-del-401');
+      login.flush({});
+    });
+  });
+
   describe('URL de la API', () => {
     const originalApiUrl = environment.apiUrl;
 
@@ -141,6 +196,7 @@ describe('authInterceptor', () => {
 
       http.post('/api/users/login', { email: 'ana@example.com' }).subscribe();
 
+      flushCsrfToken('csrf-token', 'https://api.esibuy.test/api/auth/csrf');
       const request = httpTesting.expectOne('https://api.esibuy.test/api/users/login');
       expect(request.request.withCredentials).toBe(true);
       request.flush({});
