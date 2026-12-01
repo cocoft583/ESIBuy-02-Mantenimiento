@@ -84,10 +84,12 @@ class SessionRevocationIntegrationTest {
 
         mockMvc.perform(get("/api/users/me").session(firstBrowser))
                 .andExpect(status().isUnauthorized())
-                .andExpect(jsonPath("$.code").value("SESSION_REVOKED"));
+                .andExpect(jsonPath("$.code").value("SESSION_REVOKED"))
+                .andExpect(jsonPath("$.reason").value("BLOCKED"));
         mockMvc.perform(get("/api/users/me").session(secondBrowser))
                 .andExpect(status().isUnauthorized())
-                .andExpect(jsonPath("$.code").value("SESSION_REVOKED"));
+                .andExpect(jsonPath("$.code").value("SESSION_REVOKED"))
+                .andExpect(jsonPath("$.reason").value("BLOCKED"));
     }
 
     @Test
