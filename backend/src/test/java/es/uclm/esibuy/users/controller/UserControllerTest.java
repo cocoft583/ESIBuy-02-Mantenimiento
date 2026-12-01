@@ -788,6 +788,30 @@ class UserControllerTest {
                 verifyOtpRequest(session, TEST_OTP).andExpect(status().isOk());
         }
 
+        @Test
+        @DisplayName("HU08: un código incorrecto al desactivar la verificación por correo no cierra la sesión")
+        void wrongCodeWhenDisablingEmailOtpIsABadRequestAndChangesNothing() throws Exception {
+                User seller = activeSeller();
+                when(userService.findById(SELLER_ID)).thenReturn(seller);
+                doThrow(new es.uclm.esibuy.common.exception.OtpExpiredException())
+                                .when(emailOtpService).verifyDisableChallenge(SELLER_ID, "000000");
+
+                // 400 y no 401: la web trata el 401 como sesión caducada y saca al usuario
+                mockMvc.perform(post(EMAIL_OTP_SETTINGS_API + "/disable")
+                                .with(sellerAuthentication())
+                                .with(csrf())
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content("""
+                                                {"code":"000000"}
+                                                """))
+                                .andExpect(status().isBadRequest())
+                                .andExpect(jsonPath("$.message")
+                                                .value("El código de verificación no es válido o ha caducado"));
+
+                verify(seller, never()).setEmailOtpEnabled(false);
+                verify(userService, never()).save(any());
+        }
+
         private org.springframework.test.web.servlet.ResultActions verifyOtpRequest(
                         MockHttpSession session, String code) throws Exception {
                 return mockMvc.perform(post(VERIFY_OTP_API)
