@@ -42,6 +42,16 @@ class CsrfPublicEndpointsTest {
         assertThat(result.getResponse().getCookie("XSRF-TOKEN")).isNotNull();
     }
 
+    @Test
+    void theCsrfCookieIsNotReadableFromJavascript() throws Exception {
+        // El frontend toma el token de la cabecera X-CSRF-TOKEN; la cookie no tiene por qué leerse (Sonar java:S3330)
+        Cookie cookie = mockMvc.perform(get("/api/auth/csrf"))
+                .andReturn().getResponse().getCookie("XSRF-TOKEN");
+
+        assertThat(cookie).isNotNull();
+        assertThat(cookie.isHttpOnly()).isTrue();
+    }
+
     @ParameterizedTest
     @ValueSource(strings = {
             "/api/users/login",

@@ -66,9 +66,12 @@ public class SecurityConfig {
                         @Value("${server.servlet.session.cookie.secure}") boolean secureCookie,
                         @Value("${server.servlet.session.cookie.same-site}") String sameSite) {
 
-                CookieCsrfTokenRepository repository = CookieCsrfTokenRepository.withHttpOnlyFalse();
+                // HttpOnly: el frontend no lee la cookie, toma el token de la cabecera X-CSRF-TOKEN
+                // que pone CsrfCookieFilter (también en la app móvil, que es de otro origen)
+                CookieCsrfTokenRepository repository = new CookieCsrfTokenRepository();
 
                 repository.setCookieCustomizer(cookie -> cookie
+                                .httpOnly(true)
                                 .path("/")
                                 .secure(secureCookie)
                                 .sameSite(sameSite));
