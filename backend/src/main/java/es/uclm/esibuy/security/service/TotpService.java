@@ -1,7 +1,6 @@
 package es.uclm.esibuy.security.service;
 
 import dev.samstevens.totp.code.DefaultCodeGenerator;
-import dev.samstevens.totp.code.DefaultCodeVerifier;
 import dev.samstevens.totp.code.HashingAlgorithm;
 import dev.samstevens.totp.exceptions.CodeGenerationException;
 import dev.samstevens.totp.exceptions.TimeProviderException;
@@ -26,7 +25,6 @@ public class TotpService {
 
     private final DefaultSecretGenerator secretGenerator = new DefaultSecretGenerator();
     private final DefaultCodeGenerator codeGenerator = new DefaultCodeGenerator(HashingAlgorithm.SHA1);
-    private final DefaultCodeVerifier codeVerifier;
     private final TimeProvider timeProvider;
 
     @Autowired
@@ -36,19 +34,10 @@ public class TotpService {
 
     TotpService(TimeProvider timeProvider) {
         this.timeProvider = timeProvider;
-        this.codeVerifier = new DefaultCodeVerifier(codeGenerator, timeProvider);
-        this.codeVerifier.setAllowedTimePeriodDiscrepancy(ALLOWED_TIME_PERIOD_DISCREPANCY);
     }
 
     public String generateSecret() {
         return secretGenerator.generate();
-    }
-
-    public boolean verifyCode(String secret, String code) {
-        if (secret == null || code == null) {
-            return false;
-        }
-        return codeVerifier.isValidCode(secret, code.trim());
     }
 
     /**

@@ -743,6 +743,84 @@ class UserControllerTest {
                 verify(emailOtpService).issueDisableChallenge(seller);
         }
 
+        @Test
+        @DisplayName("HU6-CP05: con el código caducado se cierra el paso de verificación y hay que volver a empezar")
+        void expiredOtpClosesThePendingVerificationStep() throws Exception {
+                User seller = activeSeller();
+                when(userService.login(any(LoginRequest.class))).thenReturn(seller);
+                when(userService.findById(SELLER_ID)).thenReturn(seller);
+                doThrow(new es.uclm.esibuy.common.exception.OtpExpiredException())
+                                .when(emailOtpService).verifyChallenge(SELLER_ID, TEST_OTP);
+
+                MockHttpSession session = (MockHttpSession) loginRequest()
+                                .andExpect(status().isAccepted())
+                                .andReturn().getRequest().getSession(false);
+
+                verifyOtpRequest(session, TEST_OTP)
+                                .andExpect(status().isUnauthorized())
+                                .andExpect(jsonPath("$.code").value("OTP_EXPIRED"));
+
+                // Aunque después llegue un código que sí valdría, el paso ya no está abierto
+                doNothing().when(emailOtpService).verifyChallenge(SELLER_ID, TEST_OTP);
+                verifyOtpRequest(session, TEST_OTP)
+                                .andExpect(status().isUnauthorized())
+                                .andExpect(jsonPath("$.code").value("OTP_EXPIRED"));
+
+                verify(sessionAuthenticationService, never()).authenticate(any(), any(), any());
+        }
+
+        @Test
+        @DisplayName("HU6-CP06: un código mal escrito deja el paso abierto para volver a intentarlo")
+        void wrongOtpKeepsThePendingVerificationStepOpen() throws Exception {
+                User seller = activeSeller();
+                when(userService.login(any(LoginRequest.class))).thenReturn(seller);
+                when(userService.findById(SELLER_ID)).thenReturn(seller);
+                doThrow(new es.uclm.esibuy.common.exception.InvalidOtpException())
+                                .when(emailOtpService).verifyChallenge(SELLER_ID, "000000");
+
+                MockHttpSession session = (MockHttpSession) loginRequest()
+                                .andExpect(status().isAccepted())
+                                .andReturn().getRequest().getSession(false);
+
+                verifyOtpRequest(session, "000000")
+                                .andExpect(status().isUnauthorized())
+                                .andExpect(jsonPath("$.code").doesNotExist());
+                verifyOtpRequest(session, TEST_OTP).andExpect(status().isOk());
+        }
+
+        @Test
+        @DisplayName("HU08: un código incorrecto al desactivar la verificación por correo no cierra la sesión")
+        void wrongCodeWhenDisablingEmailOtpIsABadRequestAndChangesNothing() throws Exception {
+                User seller = activeSeller();
+                when(userService.findById(SELLER_ID)).thenReturn(seller);
+                doThrow(new es.uclm.esibuy.common.exception.OtpExpiredException())
+                                .when(emailOtpService).verifyDisableChallenge(SELLER_ID, "000000");
+
+                // 400 y no 401: la web trata el 401 como sesión caducada y saca al usuario
+                mockMvc.perform(post(EMAIL_OTP_SETTINGS_API + "/disable")
+                                .with(sellerAuthentication())
+                                .with(csrf())
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content("""
+                                                {"code":"000000"}
+                                                """))
+                                .andExpect(status().isBadRequest())
+                                .andExpect(jsonPath("$.message")
+                                                .value("El código de verificación no es válido o ha caducado"));
+
+                verify(seller, never()).setEmailOtpEnabled(false);
+                verify(userService, never()).save(any());
+        }
+
+        private org.springframework.test.web.servlet.ResultActions verifyOtpRequest(
+                        MockHttpSession session, String code) throws Exception {
+                return mockMvc.perform(post(VERIFY_OTP_API)
+                                .with(csrf())
+                                .session(session)
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content("{\"code\":\"" + code + "\"}"));
+        }
+
         private User activeSeller() {
                 User seller = mock(User.class);
 

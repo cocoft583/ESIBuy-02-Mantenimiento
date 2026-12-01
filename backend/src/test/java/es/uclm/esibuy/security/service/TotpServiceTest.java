@@ -51,22 +51,22 @@ class TotpServiceTest {
 
     @Test
     void rejectsNullSecret() {
-        assertFalse(service.verifyCode(null, "123456"));
+        assertTrue(service.findMatchingTimeStep(null, "123456").isEmpty());
     }
 
     @Test
     void rejectsNullCode() {
-        assertFalse(service.verifyCode("JBSWY3DPEHPK3PXP", null));
+        assertTrue(service.findMatchingTimeStep("JBSWY3DPEHPK3PXP", null).isEmpty());
     }
 
     @Test
     void rejectsInvalidCode() {
-        assertFalse(service.verifyCode("JBSWY3DPEHPK3PXP", "invalid"));
+        assertTrue(service.findMatchingTimeStep("JBSWY3DPEHPK3PXP", "invalid").isEmpty());
     }
 
     @Test
     void rejectsCodeWithWrongLength() {
-        assertFalse(service.verifyCode("JBSWY3DPEHPK3PXP", "123"));
+        assertTrue(service.findMatchingTimeStep("JBSWY3DPEHPK3PXP", "123").isEmpty());
     }
 
     @Test

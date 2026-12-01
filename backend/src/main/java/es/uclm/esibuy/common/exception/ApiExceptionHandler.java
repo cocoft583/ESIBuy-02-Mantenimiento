@@ -318,6 +318,13 @@ public class ApiExceptionHandler {
                                 .body(Map.of(MESSAGE, exception.getMessage()));
         }
 
+        @ExceptionHandler(OtpExpiredException.class)
+        public ResponseEntity<Map<String, String>> handleOtpExpired(OtpExpiredException exception) {
+                return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(Map.of(
+                                MESSAGE, exception.getMessage(),
+                                "code", OtpExpiredException.CODE));
+        }
+
         @ExceptionHandler(OtpDeliveryException.class)
         public ResponseEntity<Map<String, String>> handleOtpDelivery(
                         OtpDeliveryException exception,

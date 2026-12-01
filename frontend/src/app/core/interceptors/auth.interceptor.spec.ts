@@ -76,6 +76,19 @@ describe('authInterceptor', () => {
     expect(navigate).not.toHaveBeenCalled();
   });
 
+  it('does not redirect when the email code of the login is wrong', () => {
+    http.post('/api/users/login/verify-otp', { code: '000000' }).subscribe({ error: () => undefined });
+    flushCsrfToken();
+
+    httpTesting.expectOne('/api/users/login/verify-otp').flush(
+      { message: 'El código de verificación no es válido o ha caducado' },
+      { status: 401, statusText: 'Unauthorized' },
+    );
+
+    expect(clearCurrentUser).not.toHaveBeenCalled();
+    expect(navigate).not.toHaveBeenCalled();
+  });
+
   it('redirects with the revoked notice when the server closes the session', () => {
     http.get('/api/cart').subscribe({ error: () => undefined });
 

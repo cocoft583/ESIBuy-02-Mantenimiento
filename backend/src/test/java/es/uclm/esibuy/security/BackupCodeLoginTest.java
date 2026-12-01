@@ -11,6 +11,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import java.util.List;
+import java.util.OptionalLong;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -83,8 +84,8 @@ class BackupCodeLoginTest {
         when(userService.login(any(LoginRequest.class))).thenReturn(client);
         when(encryptionService.decrypt("encrypted-secret")).thenReturn("raw-secret");
         // Solo "123456" es un código válido de la app de autenticación
-        when(totpService.verifyCode(anyString(), anyString())).thenReturn(false);
-        when(totpService.verifyCode("raw-secret", "123456")).thenReturn(true);
+        when(totpService.findMatchingTimeStep(anyString(), anyString())).thenReturn(OptionalLong.empty());
+        when(totpService.findMatchingTimeStep("raw-secret", "123456")).thenReturn(OptionalLong.of(100));
         when(totpService.generateBackupCodes(8)).thenReturn(GENERATED_CODES);
 
         TwoFactorAuthenticationService.EnableResult result = twoFactorAuthenticationService.enable(CLIENT_ID, "123456");
@@ -101,6 +102,12 @@ class BackupCodeLoginTest {
             assertFalse(GENERATED_CODES.contains(hash));
             assertTrue(hash.startsWith("$2"), "Se esperaba un hash BCrypt");
         }
+    }
+
+    // HU10: un código de la app sirve una sola vez, también si se usó para activar el 2FA
+    @Test
+    void codeUsedToEnableTwoFactorDoesNotLogIn() throws Exception {
+        loginWith("123456").andExpect(status().isUnauthorized());
     }
 
     @Test

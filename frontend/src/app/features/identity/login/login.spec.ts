@@ -149,6 +149,43 @@ describe('Login', () => {
     expect(component.requires3FA).toBe(false);
   });
 
+  describe('código del correo rechazado (HU06)', () => {
+    function rejectOtpWith(error: object): void {
+      login.mockReturnValue(of({ requires3fa: true, expiresInSeconds: 600 }));
+      verifyLoginOtp.mockReturnValue(throwError(() => new HttpErrorResponse({ status: 401, error })));
+      component.loginForm.patchValue({ email: 'seller@example.com', password: 'Password123!' });
+      component.onSubmit();
+      component.loginForm.controls['totpCode'].setValue('123456');
+      component.onSubmit();
+      fixture.detectChanges();
+    }
+
+    it('goes back to the credentials when the code has expired', () => {
+      rejectOtpWith({ code: 'OTP_EXPIRED', message: 'El código de verificación ha caducado' });
+
+      expect(component.requires3FA).toBe(false);
+      expect(component.successMessage).toBeNull();
+      expect(component.serverError).toBe('El código de verificación ha caducado');
+      expect(component.loginForm.controls['totpCode'].value).toBe('');
+      expect(fixture.nativeElement.querySelector('#password')).not.toBeNull();
+    });
+
+    it('stays on the code step when the code is just wrong', () => {
+      rejectOtpWith({ message: 'El código de verificación no es válido o ha caducado' });
+
+      expect(component.requires3FA).toBe(true);
+      expect(component.serverError).toContain('no es válido');
+    });
+
+    it('clears the previous error when going back to the credentials', () => {
+      rejectOtpWith({ message: 'El código de verificación no es válido o ha caducado' });
+
+      component.cancel2FA();
+
+      expect(component.serverError).toBeNull();
+    });
+  });
+
   it('moves from TOTP verification to email OTP verification', () => {
     login.mockReturnValueOnce(of({ requires2fa: true }))
       .mockReturnValueOnce(of({ requires3fa: true, expiresInSeconds: 600 }));

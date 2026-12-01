@@ -318,7 +318,7 @@ class UserProfileControllerTest {
                                                 { "code": "000000" }
                                                 """))
                                 .andExpect(status().isBadRequest())
-                                .andExpect(jsonPath("$.message").value("El código introducido es incorrecto"))
+                                .andExpect(jsonPath("$.message").value("El código introducido es incorrecto o ya se ha usado"))
                                 .andExpect(jsonPath("$.secret").doesNotExist());
         }
 }

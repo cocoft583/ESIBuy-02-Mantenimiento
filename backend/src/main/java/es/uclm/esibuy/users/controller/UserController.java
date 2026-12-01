@@ -19,6 +19,7 @@ import org.springframework.web.bind.annotation.RestController;
 import es.uclm.esibuy.common.exception.AccountBlockedException;
 import es.uclm.esibuy.common.exception.InvalidCredentialsException;
 import es.uclm.esibuy.common.exception.InvalidOtpException;
+import es.uclm.esibuy.common.exception.OtpExpiredException;
 import es.uclm.esibuy.common.exception.TooManyRequestsException;
 import es.uclm.esibuy.security.AuthenticatedUserPrincipal;
 import es.uclm.esibuy.security.service.EmailOtpService;
@@ -269,7 +270,7 @@ public class UserController {
                 body != null ? body.get("code") : null);
         if (result.status() == TwoFactorAuthenticationService.Status.INVALID_CODE) {
             return ResponseEntity.status(HttpStatus.BAD_REQUEST)
-                    .body(Map.of(MESSAGE_KEY, "El código introducido es incorrecto"));
+                    .body(Map.of(MESSAGE_KEY, "El código introducido es incorrecto o ya se ha usado"));
         }
         String secret = result.secret();
         String qrUri = String.format("otpauth://totp/ESIBuy:%s?secret=%s&issuer=ESIBuy", principal.email(), secret);
@@ -312,7 +313,7 @@ public class UserController {
         }
         if (result.status() == TwoFactorAuthenticationService.Status.INVALID_CODE) {
             return ResponseEntity.status(HttpStatus.BAD_REQUEST)
-                    .body(Map.of(MESSAGE_KEY, "Código 2FA incorrecto"));
+                    .body(Map.of(MESSAGE_KEY, "El código introducido es incorrecto o ya se ha usado"));
         }
         return ResponseEntity.ok(Map.of(
                 MESSAGE_KEY, "Nuevos códigos de respaldo generados correctamente",
@@ -335,7 +336,7 @@ public class UserController {
         }
         if (result == TwoFactorAuthenticationService.Status.INVALID_CODE) {
             return ResponseEntity.status(HttpStatus.BAD_REQUEST)
-                    .body(Map.of(MESSAGE_KEY, "El código introducido es incorrecto"));
+                    .body(Map.of(MESSAGE_KEY, "El código introducido es incorrecto o ya se ha usado"));
         }
         return ResponseEntity.ok(Map.of(MESSAGE_KEY, "2FA desactivado correctamente"));
     }
@@ -349,14 +350,14 @@ public class UserController {
         HttpSession session = servletRequest.getSession(false);
 
         if (session == null) {
-            throw new InvalidOtpException();
+            throw new OtpExpiredException();
         }
 
         Object pendingUserId = session.getAttribute(
                 PENDING_OTP_USER_ID);
 
         if (!(pendingUserId instanceof String userId)) {
-            throw new InvalidOtpException();
+            throw new OtpExpiredException();
         }
 
         User user = userService.findById(userId);
@@ -375,7 +376,14 @@ public class UserController {
             session.removeAttribute(PENDING_OTP_USER_ID);
             throw new InvalidCredentialsException();
         }
-        emailOtpService.verifyChallenge(userId, request.code());
+
+        try {
+            emailOtpService.verifyChallenge(userId, request.code());
+        } catch (OtpExpiredException exception) {
+            // El paso de verificación caduca con el código (HU06)
+            session.removeAttribute(PENDING_OTP_USER_ID);
+            throw exception;
+        }
 
         // El desafío ya se ha consumido correctamente.
         session.removeAttribute(PENDING_OTP_USER_ID);
@@ -520,7 +528,13 @@ public class UserController {
                             "La verificación por correo ya está desactivada."));
         }
 
-        emailOtpService.verifyDisableChallenge(user.getId(), request.code());
+        try {
+            emailOtpService.verifyDisableChallenge(user.getId(), request.code());
+        } catch (InvalidOtpException exception) {
+            // 400 y no 401: la sesión sigue siendo válida, solo falla el código
+            return ResponseEntity.badRequest()
+                    .body(Map.of(MESSAGE_KEY, "El código de verificación no es válido o ha caducado"));
+        }
 
         user.setEmailOtpEnabled(false);
         userService.save(user);
