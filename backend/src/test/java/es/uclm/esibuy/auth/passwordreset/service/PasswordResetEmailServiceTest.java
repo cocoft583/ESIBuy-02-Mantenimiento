@@ -27,6 +27,8 @@ import org.springframework.mail.MailSendException;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.test.util.ReflectionTestUtils;
 
+import es.uclm.esibuy.common.mail.HtmlMailSender;
+
 @ExtendWith(MockitoExtension.class)
 class PasswordResetEmailServiceTest {
 
@@ -43,7 +45,7 @@ class PasswordResetEmailServiceTest {
 
     @BeforeEach
     void setUp() {
-        emailService = new PasswordResetEmailService(mailSender, FROM);
+        emailService = new PasswordResetEmailService(new HtmlMailSender(mailSender, FROM));
         mimeMessage = new MimeMessage(SessionProvider.create());
     }
 
