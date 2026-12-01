@@ -33,13 +33,23 @@ public class TwoFactorAuthenticationService {
         this.passwordEncoder = passwordEncoder;
     }
 
+    /**
+     * Generates the secret of a new authenticator app. With 2FA already enabled it stays pending
+     * until {@link #enable} confirms it, so the current app keeps working in the meantime.
+     */
     public SetupResult setup(String userId, String code) {
         User user = userService.findById(userId);
-        if (user.isTotpEnabled() && !verifyTotp(user, code)) {
+        boolean changingApp = user.isTotpEnabled();
+        if (changingApp && !consumeTotp(user, code)) {
             return new SetupResult(Status.INVALID_CODE, null);
         }
         String secret = totpService.generateSecret();
-        user.setTotpSecret(encryptionService.encrypt(secret));
+        String encryptedSecret = encryptionService.encrypt(secret);
+        if (changingApp) {
+            user.setPendingTotpSecret(encryptedSecret);
+        } else {
+            user.setTotpSecret(encryptedSecret);
+        }
         userService.save(user);
         return new SetupResult(Status.SUCCESS, secret);
     }
@@ -53,13 +63,7 @@ public class TwoFactorAuthenticationService {
             return false;
         }
 
-        String rawSecret = encryptionService.decrypt(user.getTotpSecret());
-        OptionalLong timeStep = totpService.findMatchingTimeStep(rawSecret, code);
-        if (timeStep.isPresent()) {
-            if (timeStep.getAsLong() <= user.getTotpLastUsedStep()) {
-                return false;
-            }
-            user.setTotpLastUsedStep(timeStep.getAsLong());
+        if (consumeTotp(user, code)) {
             userService.save(user);
             return true;
         }
@@ -85,11 +89,20 @@ public class TwoFactorAuthenticationService {
 
     public EnableResult enable(String userId, String code) {
         User user = userService.findById(userId);
-        if (!verifyTotp(user, code)) {
+        String pendingSecret = user.getPendingTotpSecret();
+        boolean newSecret = pendingSecret != null || !user.isTotpEnabled();
+        String secret = pendingSecret != null ? pendingSecret : user.getTotpSecret();
+
+        OptionalLong timeStep = findTimeStep(secret, code);
+        // El último periodo usado es de la clave anterior: no limita a una clave nueva
+        if (timeStep.isEmpty() || (!newSecret && timeStep.getAsLong() <= user.getTotpLastUsedStep())) {
             return new EnableResult(false, List.of());
         }
 
         List<String> backupCodes = totpService.generateBackupCodes(BACKUP_CODE_COUNT);
+        user.setTotpLastUsedStep(timeStep.getAsLong());
+        user.setTotpSecret(secret);
+        user.setPendingTotpSecret(null);
         user.setTotpEnabled(true);
         user.setBackupCodeHashes(hash(backupCodes));
         userService.save(user);
@@ -101,7 +114,7 @@ public class TwoFactorAuthenticationService {
         if (!user.isTotpEnabled()) {
             return new BackupCodesResult(Status.TWO_FACTOR_DISABLED, List.of());
         }
-        if (!verifyTotp(user, code)) {
+        if (!consumeTotp(user, code)) {
             return new BackupCodesResult(Status.INVALID_CODE, List.of());
         }
 
@@ -116,12 +129,13 @@ public class TwoFactorAuthenticationService {
         if (!user.isTotpEnabled()) {
             return Status.TWO_FACTOR_DISABLED;
         }
-        if (!verifyTotp(user, code)) {
+        if (!consumeTotp(user, code)) {
             return Status.INVALID_CODE;
         }
 
         user.setTotpEnabled(false);
         user.setTotpSecret(null);
+        user.setPendingTotpSecret(null);
         user.setBackupCodeHashes(new ArrayList<>());
         userService.save(user);
         return Status.SUCCESS;
@@ -135,11 +149,24 @@ public class TwoFactorAuthenticationService {
         return hashes;
     }
 
-    private boolean verifyTotp(User user, String code) {
-        if (code == null || code.isBlank() || user.getTotpSecret() == null) {
+    /**
+     * Accepts a code of the current app only once, whatever it is used for (HU10).
+     * The caller saves the user.
+     */
+    private boolean consumeTotp(User user, String code) {
+        OptionalLong timeStep = findTimeStep(user.getTotpSecret(), code);
+        if (timeStep.isEmpty() || timeStep.getAsLong() <= user.getTotpLastUsedStep()) {
             return false;
         }
-        return totpService.verifyCode(encryptionService.decrypt(user.getTotpSecret()), code);
+        user.setTotpLastUsedStep(timeStep.getAsLong());
+        return true;
+    }
+
+    private OptionalLong findTimeStep(String encryptedSecret, String code) {
+        if (code == null || code.isBlank() || encryptedSecret == null) {
+            return OptionalLong.empty();
+        }
+        return totpService.findMatchingTimeStep(encryptionService.decrypt(encryptedSecret), code);
     }
 
     public enum Status {

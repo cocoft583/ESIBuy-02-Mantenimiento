@@ -270,7 +270,7 @@ public class UserController {
                 body != null ? body.get("code") : null);
         if (result.status() == TwoFactorAuthenticationService.Status.INVALID_CODE) {
             return ResponseEntity.status(HttpStatus.BAD_REQUEST)
-                    .body(Map.of(MESSAGE_KEY, "El código introducido es incorrecto"));
+                    .body(Map.of(MESSAGE_KEY, "El código introducido es incorrecto o ya se ha usado"));
         }
         String secret = result.secret();
         String qrUri = String.format("otpauth://totp/ESIBuy:%s?secret=%s&issuer=ESIBuy", principal.email(), secret);
@@ -313,7 +313,7 @@ public class UserController {
         }
         if (result.status() == TwoFactorAuthenticationService.Status.INVALID_CODE) {
             return ResponseEntity.status(HttpStatus.BAD_REQUEST)
-                    .body(Map.of(MESSAGE_KEY, "Código 2FA incorrecto"));
+                    .body(Map.of(MESSAGE_KEY, "El código introducido es incorrecto o ya se ha usado"));
         }
         return ResponseEntity.ok(Map.of(
                 MESSAGE_KEY, "Nuevos códigos de respaldo generados correctamente",
@@ -336,7 +336,7 @@ public class UserController {
         }
         if (result == TwoFactorAuthenticationService.Status.INVALID_CODE) {
             return ResponseEntity.status(HttpStatus.BAD_REQUEST)
-                    .body(Map.of(MESSAGE_KEY, "El código introducido es incorrecto"));
+                    .body(Map.of(MESSAGE_KEY, "El código introducido es incorrecto o ya se ha usado"));
         }
         return ResponseEntity.ok(Map.of(MESSAGE_KEY, "2FA desactivado correctamente"));
     }
