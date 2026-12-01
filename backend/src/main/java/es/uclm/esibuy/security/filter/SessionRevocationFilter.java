@@ -1,6 +1,7 @@
 package es.uclm.esibuy.security.filter;
 
 import java.io.IOException;
+import java.util.Optional;
 
 import org.springframework.http.MediaType;
 import org.springframework.security.core.Authentication;
@@ -40,29 +41,45 @@ public class SessionRevocationFilter extends OncePerRequestFilter {
         Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
 
         if (authentication != null
-                && authentication.getPrincipal() instanceof AuthenticatedUserPrincipal principal
-                && isRevoked(principal)) {
-            revoke(request, response);
-            return;
+                && authentication.getPrincipal() instanceof AuthenticatedUserPrincipal principal) {
+            Optional<SessionRevocationReason> reason = findRevocationReason(principal);
+            if (reason.isPresent()) {
+                revoke(request, response, reason.get());
+                return;
+            }
         }
 
         filterChain.doFilter(request, response);
     }
 
-    private boolean isRevoked(AuthenticatedUserPrincipal principal) {
-        return userRepository.findById(principal.id())
-                .map(user -> !isStillValid(user, principal))
-                .orElse(true);
+    private Optional<SessionRevocationReason> findRevocationReason(AuthenticatedUserPrincipal principal) {
+        Optional<User> user = userRepository.findById(principal.id());
+        if (user.isEmpty()) {
+            return Optional.of(SessionRevocationReason.DELETED);
+        }
+        return findRevocationReason(user.get(), principal);
     }
 
-    private boolean isStillValid(User user, AuthenticatedUserPrincipal principal) {
-        return user.isActive()
-                && !user.isBlocked()
-                && user.getRole() == principal.role()
-                && user.getSessionVersion() == principal.sessionVersion();
+    private static Optional<SessionRevocationReason> findRevocationReason(
+            User user, AuthenticatedUserPrincipal principal) {
+        // Bloquear también desactiva la cuenta: por eso se mira antes el bloqueo
+        if (user.isBlocked()) {
+            return Optional.of(SessionRevocationReason.BLOCKED);
+        }
+        if (!user.isActive()) {
+            return Optional.of(SessionRevocationReason.DEACTIVATED);
+        }
+        if (user.getRole() != principal.role()
+                || user.getSessionVersion() != principal.sessionVersion()) {
+            return Optional.of(SessionRevocationReason.OTHER);
+        }
+        return Optional.empty();
     }
 
-    private void revoke(HttpServletRequest request, HttpServletResponse response) throws IOException {
+    private void revoke(
+            HttpServletRequest request,
+            HttpServletResponse response,
+            SessionRevocationReason reason) throws IOException {
         HttpSession session = request.getSession(false);
         if (session != null) {
             session.invalidate();
@@ -76,6 +93,7 @@ public class SessionRevocationFilter extends OncePerRequestFilter {
         response.setCharacterEncoding("UTF-8");
         response.setHeader(CorrelationIdFilter.HEADER, id);
         response.getWriter().write("{\"success\":false,\"code\":\"" + CODE
+                + "\",\"reason\":\"" + reason
                 + "\",\"message\":\"" + MESSAGE
                 + "\",\"correlationId\":\"" + id + "\"}");
     }
