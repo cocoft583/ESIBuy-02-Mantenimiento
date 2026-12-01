@@ -278,7 +278,7 @@ export class Register {
           '',
           [
             Validators.required,
-            Validators.maxLength(20)
+            Validators.pattern(dniPattern)
           ]
         ],
 
