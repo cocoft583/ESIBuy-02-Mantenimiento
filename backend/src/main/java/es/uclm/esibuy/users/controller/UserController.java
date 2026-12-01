@@ -53,6 +53,7 @@ public class UserController {
     private static final String EMAIL_KEY = "email";
     private static final String ENABLED_KEY = "enabled";
     private static final String SOLO_ADMINS_SELLERS_MESSAGE = "Esta configuración solo está disponible para administradores, vendedores y clientes";
+    private static final String INVALID_OR_USED_CODE_MESSAGE = "El código introducido es incorrecto o ya se ha usado";
 
     private final UserService userService;
     private final LoginAttemptService loginAttemptService;
@@ -270,7 +271,7 @@ public class UserController {
                 body != null ? body.get("code") : null);
         if (result.status() == TwoFactorAuthenticationService.Status.INVALID_CODE) {
             return ResponseEntity.status(HttpStatus.BAD_REQUEST)
-                    .body(Map.of(MESSAGE_KEY, "El código introducido es incorrecto o ya se ha usado"));
+                    .body(Map.of(MESSAGE_KEY, INVALID_OR_USED_CODE_MESSAGE));
         }
         String secret = result.secret();
         String qrUri = String.format("otpauth://totp/ESIBuy:%s?secret=%s&issuer=ESIBuy", principal.email(), secret);
@@ -313,7 +314,7 @@ public class UserController {
         }
         if (result.status() == TwoFactorAuthenticationService.Status.INVALID_CODE) {
             return ResponseEntity.status(HttpStatus.BAD_REQUEST)
-                    .body(Map.of(MESSAGE_KEY, "El código introducido es incorrecto o ya se ha usado"));
+                    .body(Map.of(MESSAGE_KEY, INVALID_OR_USED_CODE_MESSAGE));
         }
         return ResponseEntity.ok(Map.of(
                 MESSAGE_KEY, "Nuevos códigos de respaldo generados correctamente",
@@ -336,7 +337,7 @@ public class UserController {
         }
         if (result == TwoFactorAuthenticationService.Status.INVALID_CODE) {
             return ResponseEntity.status(HttpStatus.BAD_REQUEST)
-                    .body(Map.of(MESSAGE_KEY, "El código introducido es incorrecto o ya se ha usado"));
+                    .body(Map.of(MESSAGE_KEY, INVALID_OR_USED_CODE_MESSAGE));
         }
         return ResponseEntity.ok(Map.of(MESSAGE_KEY, "2FA desactivado correctamente"));
     }
