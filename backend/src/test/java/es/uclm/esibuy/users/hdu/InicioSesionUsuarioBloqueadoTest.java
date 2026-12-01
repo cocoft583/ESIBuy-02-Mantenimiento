@@ -18,6 +18,7 @@ import es.uclm.esibuy.users.model.UserRole;
 import es.uclm.esibuy.users.repository.UserRepository;
 import es.uclm.esibuy.products.repository.ProductRepository;
 import es.uclm.esibuy.users.service.UserService;
+import es.uclm.esibuy.common.exception.AccountBlockedException;
 import es.uclm.esibuy.common.exception.InvalidCredentialsException;
 import es.uclm.esibuy.orders.repository.OrderRepository;
 import es.uclm.esibuy.cart.repository.CartRepository;
@@ -86,10 +87,25 @@ class InicioSesionUsuarioBloqueadoTest {
         user.setBlocked(true);
         user.setPasswordHash("hash");
         when(userRepository.findByEmailIgnoreCase("usuario@test.com")).thenReturn(Optional.of(user));
+        when(passwordEncoder.matches("123456", "hash")).thenReturn(true);
+        UserService service = createService();
+        LoginRequest request = request("usuario@test.com", "123456");
 
-        assertThrows(InvalidCredentialsException.class,
-                () -> createService().login(request("usuario@test.com", "123456")));
-        verify(passwordEncoder, never()).matches(anyString(), anyString());
+        assertThrows(AccountBlockedException.class, () -> service.login(request));
+    }
+
+    @Test
+    void conContrasenaIncorrectaNoSeSabeQueLaCuentaEstaBloqueada() {
+        User user = new User("usuario@test.com", "Juan", "Pérez", UserRole.CLIENT);
+        user.setActive(false);
+        user.setBlocked(true);
+        user.setPasswordHash("hash");
+        when(userRepository.findByEmailIgnoreCase("usuario@test.com")).thenReturn(Optional.of(user));
+        when(passwordEncoder.matches("mala", "hash")).thenReturn(false);
+        UserService service = createService();
+        LoginRequest request = request("usuario@test.com", "mala");
+
+        assertThrows(InvalidCredentialsException.class, () -> service.login(request));
     }
 
     @Test

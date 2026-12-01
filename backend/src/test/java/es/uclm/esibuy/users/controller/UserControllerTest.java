@@ -1,5 +1,6 @@
 package es.uclm.esibuy.users.controller;
 
+import es.uclm.esibuy.common.exception.AccountBlockedException;
 import es.uclm.esibuy.common.exception.AccountPendingException;
 import es.uclm.esibuy.common.exception.ApiExceptionHandler;
 import es.uclm.esibuy.common.exception.InvalidCredentialsException;
@@ -355,6 +356,47 @@ class UserControllerTest {
 
                 verify(loginAttemptService, never()).loginFailed(any(), any());
                 verify(loginAttemptService, never()).loginSucceeded(any(), any());
+                verify(sessionAuthenticationService, never()).authenticate(any(), any(), any());
+        }
+
+        @Test
+        @DisplayName("HU04: una cuenta bloqueada recibe 403 ACCOUNT_BLOCKED y el intento no cuenta")
+        void shouldRespondForbiddenWithoutCountingTheAttemptWhenAccountIsBlocked() throws Exception {
+                doThrow(new AccountBlockedException())
+                                .when(userService).login(any(LoginRequest.class));
+
+                loginRequest()
+                                .andExpect(status().isForbidden())
+                                .andExpect(jsonPath("$.code").value("ACCOUNT_BLOCKED"))
+                                .andExpect(jsonPath("$.message")
+                                                .value("Tu cuenta está bloqueada. Contacta con un administrador"));
+
+                verify(loginAttemptService, never()).loginFailed(any(), any());
+                verify(loginAttemptService, never()).loginSucceeded(any(), any());
+                verify(sessionAuthenticationService, never()).authenticate(any(), any(), any());
+        }
+
+        @Test
+        @DisplayName("HU04: si se bloquea mientras espera el código por correo, también se le avisa")
+        void shouldTellTheAccountIsBlockedWhenVerifyingTheOtp() throws Exception {
+                User seller = activeSeller();
+                when(userService.login(any(LoginRequest.class))).thenReturn(seller);
+                MockHttpSession session = (MockHttpSession) loginRequest()
+                                .andExpect(status().isAccepted())
+                                .andReturn().getRequest().getSession(false);
+
+                when(seller.isBlocked()).thenReturn(true);
+                when(userService.findById(seller.getId())).thenReturn(seller);
+
+                mockMvc.perform(post(VERIFY_OTP_API)
+                                .with(csrf())
+                                .session(session)
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content("{\"code\":\"123456\"}"))
+                                .andExpect(status().isForbidden())
+                                .andExpect(jsonPath("$.code").value("ACCOUNT_BLOCKED"));
+
+                verify(emailOtpService, never()).verifyChallenge(any(), any());
                 verify(sessionAuthenticationService, never()).authenticate(any(), any(), any());
         }
 
