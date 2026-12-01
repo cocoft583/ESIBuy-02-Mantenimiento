@@ -5,6 +5,7 @@ import { TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AlertsService, CustomerAlert, UNREAD_POLL_INTERVAL_MS } from './alerts.service';
+import { AppPlatform } from './app-platform';
 import { AuthService } from './auth.service';
 
 @Component({ template: '' })
@@ -115,6 +116,32 @@ describe('AlertsService', () => {
     vi.advanceTimersByTime(1);
     httpTesting.expectOne(COUNT_URL).flush({ count: 5 });
     expect(service.unreadCount()).toBe(5);
+  });
+
+  it('en la app pide el contador cada 5 segundos para que la notificación llegue antes', () => {
+    TestBed.resetTestingModule();
+    TestBed.configureTestingModule({
+      providers: [
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        provideRouter([]),
+        { provide: AuthService, useValue: { currentUser } },
+        { provide: AppPlatform, useValue: { isNativeApp: () => true } },
+      ],
+    });
+    service = TestBed.inject(AlertsService);
+    httpTesting = TestBed.inject(HttpTestingController);
+
+    service.startWatching();
+    vi.advanceTimersByTime(0);
+    httpTesting.expectOne(COUNT_URL).flush({ count: 1 });
+
+    vi.advanceTimersByTime(5_000 - 1);
+    httpTesting.expectNone(COUNT_URL);
+
+    vi.advanceTimersByTime(1);
+    httpTesting.expectOne(COUNT_URL).flush({ count: 2 });
+    expect(service.unreadCount()).toBe(2);
   });
 
   it('vuelve a pedir el contador al cambiar de página', async () => {
